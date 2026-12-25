@@ -6,6 +6,7 @@ using Content.Shared.Body.Components;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Body;
+using Content.Shared.Body.Systems;
 using Content.Shared.Weapons.Ranged;
 using Content.Shared.Movement.Components;
 
