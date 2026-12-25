@@ -1,56 +1,39 @@
 # Physiological Health System
 
-## Status
+## Implemented in this branch
 
-This document describes the implementation boundary for the first development stage. It is intentionally additive: existing SS14 body, damage, bloodstream, surgery, and health-analyzer behavior remains authoritative until a replacement is implemented and tested.
+- Every entity inheriting from `OrganBase` now receives a networked `AnatomicalPartComponent` with independent soft-tissue, bone, vascular, and nerve injury values.
+- `AnatomicalPartSystem.ApplyTrauma` and `TreatTrauma` provide the authoritative API for adding and repairing injuries. Values are clamped to 0-100.
+- Vascular injury creates a local wound bleed rate. `BloodstreamSystem.TickBleed` now raises `BleedModifierEvent` even when the aggregate bleed counter is zero, allowing local wounds to contribute to the existing bloodstream tick. The anatomical system adds each wound once and reduces its rate using the body's existing clotting/reduction value.
+- Systemic blood loss reduces calculated perfusion of every attached anatomical part. The system also exposes functional capacity and a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
+- Organ injury is stored on the organ entity itself. Existing detachment moves that same entity, so injury state and existing visual/marking data remain with the detached part.
+- Health analyzer and cryo pod share an extended networked UI state. The client now displays affected organs with tissue, bone, vascular, nerve, wound bleeding, perfusion, functional capacity, and nociceptive-signal values.
+- An integration test covers injury accumulation, derived bleeding, pain/function calculations, and treatment.
 
-## Verified engine integration points
+## Architecture decisions
 
-- `BodySystem` owns organ containers, insertion/removal events, and relaying. Its source explicitly excludes player-facing physiology such as blood and breathing.
-- `InitialBodySystem` spawns the organ entities declared by `InitialBodyComponent` and restores configured parent/child relations.
-- `DetachableOrganSystem.Detach` creates a detached body, moves the selected organ and all descendants, and preserves the organ entities themselves. Existing visual-organ and marking components therefore remain attached to the same entities during detachment.
-- `DamageableSystem.ChangeDamage` raises `BeforeDamageChangedEvent`, applies resistance/global modifiers, then raises `DamageDealtEvent`. The current `InjurableComponent` path stores damage on the entity receiving that event.
-- Base anatomy prototypes define external parts and internal organs as organ entities, but do not generally give those organ entities their own damage containers. Ordinary mob damage is therefore not yet anatomically localized.
-- `BloodstreamSystem` already owns the authoritative blood solution, bleed accumulation, blood loss, puddle creation, and systemic blood-loss damage. New local bleeding must feed this system rather than create a second blood reservoir.
-- `HealthAnalyzerUiState` is shared by the health analyzer and cryo pod. Extending it requires preserving compatibility with both clients.
+- `BodySystem` remains responsible for body containers, insertion/removal events, and organ relationships. It is not turned into a monolithic physiology manager.
+- `BloodstreamSystem` remains the single authority for the blood solution, blood loss, puddles, and systemic blood-loss damage. Anatomical wounds feed its existing bleed tick; there is no second blood reservoir.
+- Structural injury, perfusion, nerve function, functional capacity, and nociceptive signaling remain separate. A lack of pain signaling does not cancel injury or systemic blood loss.
+- The medical analyzer is a reporting surface, not the authority for physiological state.
 
-## Design invariants
+## Important limitations — not yet implemented
 
-1. A character has one authoritative systemic bloodstream. Local wounds are sources of blood loss, not independent blood pools.
-2. Anatomical state belongs to organ entities, so detachment, transplantation, and appearance/marking preservation operate on the same persistent entity.
-3. Structural damage, perfusion, nerve function, pain perception, and consciousness are distinct variables. Numbness or analgesia must never erase structural injury or systemic consequences.
-4. Organ physiology is layered over `BodySystem`; `BodySystem` itself is not expanded into a monolithic physiology manager.
-5. Existing damage APIs and non-organ entities must retain their current behavior unless an explicit anatomical routing path applies.
-6. Every new networked field must have a defined server authority, replication behavior, and a test covering state changes.
-7. Medical UI reports authoritative server state and must remain usable from the cryo pod.
+This is a real code foundation, not the complete physiology overhaul.
 
-## First vertical slice
+1. The current combat hit pipeline does not provide a struck anatomical region. `ApplyTrauma` is therefore an explicit organ-targeted API and is not yet called automatically by melee, projectile, hitscan, or explosion damage. Randomly assigning aggregate damage to a limb would be misleading.
+2. Functional capacity and nociceptive signal are currently calculated and reported; movement, grip strength, consciousness, and pain perception are not yet driven by them.
+3. Analgesics and the existing pain-numbness trait are not yet wired into the new nociceptive signal.
+4. Organ-specific heart, lung, liver, and kidney failure; oxygen delivery; systemic shock; and recovery are not yet simulated.
+5. The repository has surgical tools but no general surgical replacement workflow in the inspected code. Surgical repair, amputation procedures, compatible prosthetic parts, power/battery behavior, and prosthesis control are not yet implemented.
+6. The test added here covers the local anatomical calculations. Full integration tests for bloodstream loss, detachment, replication, analyzer rendering, surgery, and prostheses are still required.
 
-The first playable slice should be deliberately narrow:
+## Next implementation stages
 
-- Add per-organ anatomical state for structural integrity, vascular integrity, nerve integrity, and active local bleeding.
-- Add a server/shared system that validates organ-to-body ownership and computes local consequences from explicit wound input.
-- Route local bleeding into the existing bloodstream bleed mechanism exactly once; do not directly subtract blood in a second system.
-- Make the first damage source explicit and testable (a targeted wound operation), rather than silently guessing hit locations from the current aggregate mob damage API.
-- Extend the health analyzer with an anatomical report only after the state model and replication contract are stable.
-- Add integration tests for organ state initialization, damage changes, detachment persistence, and one-time systemic bleed contribution.
+1. Introduce explicit hit-location data into combat and route real damage to the affected organ without double-counting legacy mob damage.
+2. Connect limb function to movement, hand/grip actions, and consciousness/pain perception.
+3. Add organ-specific physiology and systemic shock/perfusion feedback.
+4. Add surgical treatment, amputation, transplantation, and functional prostheses.
+5. Expand integration tests and balance/performance testing.
 
-## Damage localization decision
-
-The current damage model applies damage to the entity that receives `DamageDealtEvent`. Standard humanoid organ prototypes are contained entities and are not generally the recipient of melee/projectile damage. Treating aggregate mob damage as if it identified a specific limb would invent information that the current event does not carry.
-
-Accordingly, anatomical localization must be introduced at a point where an actual target region is known (for example, a hit-location result produced by combat), or through an explicit targeted wound API. It must not be inferred from damage type alone. This avoids arbitrary limb selection and keeps damage totals from being counted twice.
-
-## Planned stages
-
-1. Anatomical state and targeted wound API, with integration tests.
-2. Local vascular damage and systemic bleeding integration.
-3. Nerve function, motor impairment, and separated pain signaling.
-4. Organ-specific function and systemic perfusion/shock.
-5. Surgical repair, amputation edge cases, and functional prostheses.
-6. Anatomical health-analyzer presentation.
-7. Balance, performance, regression, and multiplayer replication testing.
-
-## Current limitations
-
-This stage does not yet change gameplay. It records the verified integration boundaries and prevents the first implementation from conflating aggregate damage with anatomical injury. No build or test result is claimed by this document.
+No successful build or test run is claimed until the repository's CI or a local .NET 10 build completes.
