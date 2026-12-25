@@ -183,7 +183,7 @@ public sealed partial class GunSystem : SharedGunSystem
 
             if (_player.LocalEntity is { } localEntity)
             {
-                PopupSystem.PopupEntity(Loc.GetString($"gun-target-zone-{_selectedTargetZone.ToString().ToLowerInvariant()}"), localEntity);
+                PopupSystem.PopupEntity(Loc.GetString($"gun-target-zone-{_selectedTargetZone.ToString().ToLowerInvariant()}"), localEntity, localEntity);
             }
         }
         _targetZoneCycleDown = cycleDown;
