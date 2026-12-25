@@ -3,6 +3,8 @@ using Content.Shared.Damage;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Weapons.Ranged;
 
 namespace Content.Shared.Body.Systems;
@@ -19,6 +21,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
 
     [Dependency] private BodySystem _body = default!;
     [Dependency] private BloodstreamSystem _bloodstream = default!;
+    [Dependency] private MovementSpeedModifierSystem _movement = default!;
 
     public override void Initialize()
     {
@@ -28,6 +31,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
         SubscribeLocalEvent<AnatomicalPartComponent, OrganGotRemovedEvent>(OnOrganRemoved);
         SubscribeLocalEvent<BloodstreamComponent, BleedModifierEvent>(OnBleedModifier);
         SubscribeLocalEvent<BodyComponent, RejuvenateEvent>(OnRejuvenate);
+        SubscribeLocalEvent<MovementSpeedModifierComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshMovementSpeed);
     }
 
     /// <summary>
@@ -56,6 +60,8 @@ public sealed class AnatomicalPartSystem : EntitySystem
             part.WoundBleedRate = Math.Clamp(part.WoundBleedRate + vascularDelta * BleedPerVascularDamage, 0, MaxLocalBleedRate);
 
         Dirty(organ, part);
+        if (part.ContainingBody is { } body)
+            _movement.RefreshMovementSpeedModifiers(body);
         return true;
     }
 
@@ -222,12 +228,15 @@ public sealed class AnatomicalPartSystem : EntitySystem
     private void OnOrganInserted(Entity<AnatomicalPartComponent> organ, ref OrganGotInsertedEvent args)
     {
         organ.Comp.ContainingBody = args.Target;
+        _movement.RefreshMovementSpeedModifiers(args.Target);
     }
 
     private void OnOrganRemoved(Entity<AnatomicalPartComponent> organ, ref OrganGotRemovedEvent args)
     {
         if (organ.Comp.ContainingBody == args.Target)
             organ.Comp.ContainingBody = null;
+
+        _movement.RefreshMovementSpeedModifiers(args.Target);
     }
 
     private void OnBleedModifier(Entity<BloodstreamComponent> body, ref BleedModifierEvent args)
@@ -245,6 +254,30 @@ public sealed class AnatomicalPartSystem : EntitySystem
             part.WoundBleedRate = Math.Max(0f, part.WoundBleedRate - args.BleedReductionAmount);
             Dirty(organ.Owner, part);
         }
+    }
+
+    private void OnRefreshMovementSpeed(Entity<MovementSpeedModifierComponent> body, RefreshMovementSpeedModifiersEvent args)
+    {
+        // Leg injuries reduce walking and sprinting speed. Missing legs count
+        // as zero function, while the remaining leg can still provide limited mobility.
+        var left = GetLegCapacity(body.Owner, "LegLeft");
+        var right = GetLegCapacity(body.Owner, "LegRight");
+        var total = (left + right) * 0.5f;
+
+        args.ModifySpeed(
+            0.35f + 0.65f * total,
+            0.2f + 0.8f * total);
+    }
+
+    private float GetLegCapacity(EntityUid body, string category)
+    {
+        foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
+        {
+            if (organ.Comp.Category?.ToString() == category)
+                return GetFunctionalCapacity(organ.Owner);
+        }
+
+        return 0f;
     }
 
     private void OnRejuvenate(Entity<BodyComponent> body, ref RejuvenateEvent args)
