@@ -11,6 +11,7 @@ using Content.Shared.Damage;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Weapons.Hitscan.Components;
+using Content.Shared.Input;
 using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
@@ -55,6 +56,8 @@ public sealed partial class GunSystem : SharedGunSystem
 
     public static readonly EntProtoId HitscanProto = "HitscanEffect";
     private GunTargetEntityComparer _comparer = default!;
+    private TargetBodyZone _selectedTargetZone = TargetBodyZone.Random;
+    private bool _targetZoneCycleDown;
 
     public bool SpreadOverlay
     {
@@ -171,6 +174,20 @@ public sealed partial class GunSystem : SharedGunSystem
         if (!Timing.IsFirstTimePredicted)
             return;
 
+        var cycleDown = _inputSystem.CmdStates.GetState(ContentKeyFunctions.CycleTargetBodyZone) == BoundKeyState.Down;
+        if (cycleDown && !_targetZoneCycleDown)
+        {
+            _selectedTargetZone = _selectedTargetZone == TargetBodyZone.RightLeg
+                ? TargetBodyZone.Random
+                : _selectedTargetZone + 1;
+
+            if (_player.LocalEntity is { } localEntity)
+            {
+                PopupSystem.PopupEntity(Loc.GetString($"gun-target-zone-{_selectedTargetZone.ToString().ToLowerInvariant()}"), localEntity);
+            }
+        }
+        _targetZoneCycleDown = cycleDown;
+
         var entityNull = _player.LocalEntity;
 
         if (entityNull == null || !TryComp<CombatModeComponent>(entityNull, out var combat) || !combat.IsInCombatMode)
@@ -220,6 +237,7 @@ public sealed partial class GunSystem : SharedGunSystem
             Target = target,
             Coordinates = GetNetCoordinates(coordinates),
             Gun = GetNetEntity(gun),
+            TargetZone = _selectedTargetZone,
             Continuous = _cfg.GetCVar(CCVars.ControlHoldToAttackRanged),
         });
     }
