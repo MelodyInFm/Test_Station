@@ -179,7 +179,7 @@ public sealed partial class GunSystem : SharedGunSystem
         {
             _selectedTargetZone = _selectedTargetZone == TargetBodyZone.RightLeg
                 ? TargetBodyZone.Random
-                : _selectedTargetZone + 1;
+                : (TargetBodyZone)((byte)_selectedTargetZone + 1);
 
             if (_player.LocalEntity is { } localEntity)
             {
