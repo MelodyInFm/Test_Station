@@ -1,7 +1,9 @@
 using Content.Shared.Body;
+using Content.Shared.Damage;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged;
 
 namespace Content.Shared.Body.Systems;
@@ -123,6 +125,95 @@ public sealed class AnatomicalPartSystem : EntitySystem
 
         Dirty(organ, part);
         return true;
+    }
+
+    /// <summary>
+    /// Converts a projectile's selected body zone and dealt damage into
+    /// localized injury on the matching organ entity. Random targeting keeps
+    /// the legacy aggregate-damage behavior and does not invent a hit location.
+    /// </summary>
+    public bool ApplyProjectileTrauma(EntityUid body, TargetBodyZone zone, DamageSpecifier damage)
+    {
+        var category = zone switch
+        {
+            TargetBodyZone.Head => "Head",
+            TargetBodyZone.Torso => "Torso",
+            TargetBodyZone.LeftArm => "ArmLeft",
+            TargetBodyZone.RightArm => "ArmRight",
+            TargetBodyZone.LeftLeg => "LegLeft",
+            TargetBodyZone.RightLeg => "LegRight",
+            _ => null,
+        };
+
+        if (category == null || !HasComp<BodyComponent>(body))
+            return false;
+
+        var softTissue = 0f;
+        var bone = 0f;
+        var vascular = 0f;
+        var nerve = 0f;
+
+        foreach (var (type, value) in DamageSpecifier.GetPositive(damage).DamageDict)
+        {
+            var points = value.Float();
+            if (points <= 0)
+                continue;
+
+            switch (type.ToString())
+            {
+                case "Blunt":
+                    softTissue += points * 0.6f;
+                    bone += points * 0.45f;
+                    vascular += points * 0.08f;
+                    nerve += points * 0.04f;
+                    break;
+                case "Slash":
+                    softTissue += points * 0.7f;
+                    bone += points * 0.03f;
+                    vascular += points * 0.45f;
+                    nerve += points * 0.12f;
+                    break;
+                case "Piercing":
+                    softTissue += points * 0.45f;
+                    bone += points * 0.12f;
+                    vascular += points * 0.6f;
+                    nerve += points * 0.18f;
+                    break;
+                case "Heat":
+                    softTissue += points * 0.8f;
+                    vascular += points * 0.12f;
+                    nerve += points * 0.08f;
+                    break;
+                case "Cold":
+                    softTissue += points * 0.25f;
+                    vascular += points * 0.15f;
+                    nerve += points * 0.1f;
+                    break;
+                case "Shock":
+                    softTissue += points * 0.15f;
+                    vascular += points * 0.05f;
+                    nerve += points * 0.8f;
+                    break;
+                case "Caustic":
+                    softTissue += points * 0.8f;
+                    vascular += points * 0.2f;
+                    nerve += points * 0.1f;
+                    break;
+            }
+        }
+
+        if (softTissue + bone + vascular + nerve <= 0)
+            return false;
+
+        foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
+        {
+            if (organ.Comp.Category?.ToString() != category)
+                continue;
+
+            return ApplyTrauma(organ.Owner, softTissue, bone, vascular, nerve);
+        }
+
+        return false;
     }
 
     /// <summary>
