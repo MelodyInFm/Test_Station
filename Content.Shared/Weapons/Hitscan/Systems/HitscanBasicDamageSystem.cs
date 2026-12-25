@@ -31,7 +31,7 @@ public sealed partial class HitscanBasicDamageSystem : EntitySystem
         if (args.Data.TargetZone != Content.Shared.Weapons.Ranged.TargetBodyZone.Random
             && HasComp<BodyComponent>(args.Data.HitEntity.Value))
         {
-            _anatomicalParts.ApplyProjectileTrauma(args.Data.HitEntity.Value, args.Data.TargetZone, Math.Clamp(damageDealt.GetTotal().Int(), 1, 100));
+            _anatomicalParts.ApplyProjectileTrauma(args.Data.HitEntity.Value, args.Data.TargetZone, damageDealt);
         }
 
         var damageEvent = new HitscanDamageDealtEvent
