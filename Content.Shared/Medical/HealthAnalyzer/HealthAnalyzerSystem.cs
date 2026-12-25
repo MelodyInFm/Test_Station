@@ -219,6 +219,10 @@ public abstract partial class HealthAnalyzerSystem : EntitySystem
             ));
         }
 
+        // Local wounds are reported even when the body's legacy aggregate bleed
+        // counter is currently zero.
+        bleeding |= anatomy.Any(part => part.WoundBleedRate > 0);
+
         return new HealthAnalyzerUiState(
             GetNetEntity(entity),
             float.NaN,
