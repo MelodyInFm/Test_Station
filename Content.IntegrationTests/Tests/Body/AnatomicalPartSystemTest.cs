@@ -76,7 +76,7 @@ public sealed class AnatomicalPartSystemTest : GameTest
     {
         var body = SSpawn("MobHuman");
         var head = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
-            .First(organ => organ.Comp.Category?.ToString() == "Head");
+            .First(organ => organ.Comp1.Category?.ToString() == "Head");
 
         var damage = new DamageSpecifier();
         damage.DamageDict["Piercing"] = FixedPoint2.New(20);
@@ -100,7 +100,7 @@ public sealed class AnatomicalPartSystemTest : GameTest
     {
         var body = SSpawn("MobHuman");
         var leg = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
-            .First(organ => organ.Comp.Category?.ToString() == "LegLeft");
+            .First(organ => organ.Comp1.Category?.ToString() == "LegLeft");
 
         var before = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
         Assert.That(_anatomicalParts.ApplyTrauma(leg.Owner, 100, 100, 0, 100), Is.True);
