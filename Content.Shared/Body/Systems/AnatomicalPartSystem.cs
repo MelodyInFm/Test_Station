@@ -189,13 +189,17 @@ public sealed class AnatomicalPartSystem : EntitySystem
     /// </summary>
     public float GetPerfusion(EntityUid organ)
     {
-        if (!TryComp<AnatomicalPartComponent>(organ, out var part)
-            || part.ContainingBody is not { } body
-            || !HasComp<BloodstreamComponent>(body))
+        if (!TryComp<AnatomicalPartComponent>(organ, out var part))
             return 1f;
 
-        // Below 75% usable blood volume, perfusion begins to degrade.
-        return Math.Clamp(_bloodstream.GetBloodLevel(body) / 0.75f, 0f, 1f);
+        // Local vascular injury reduces perfusion even when systemic blood
+        // volume is normal. Hypovolemia then reduces perfusion throughout the body.
+        var localVascularIntegrity = 1f - part.VascularDamage / 100f;
+        if (part.ContainingBody is not { } body || !HasComp<BloodstreamComponent>(body))
+            return Math.Clamp(localVascularIntegrity, 0f, 1f);
+
+        var systemicPerfusion = Math.Clamp(_bloodstream.GetBloodLevel(body) / 0.75f, 0f, 1f);
+        return Math.Clamp(localVascularIntegrity * systemicPerfusion, 0f, 1f);
     }
 
     /// <summary>
