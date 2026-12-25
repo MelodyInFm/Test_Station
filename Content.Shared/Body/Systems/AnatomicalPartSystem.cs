@@ -277,7 +277,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
         }
     }
 
-    private void OnRefreshMovementSpeed(Entity<MovementSpeedModifierComponent> body, RefreshMovementSpeedModifiersEvent args)
+    private void OnRefreshMovementSpeed(Entity<MovementSpeedModifierComponent> body, ref RefreshMovementSpeedModifiersEvent args)
     {
         // The baseline flags survive amputation. This distinguishes naturally
         // legless species from characters who have lost both leg organs.
