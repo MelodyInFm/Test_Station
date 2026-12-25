@@ -234,6 +234,18 @@ public sealed class AnatomicalPartSystem : EntitySystem
     private void OnOrganInserted(Entity<AnatomicalPartComponent> organ, ref OrganGotInsertedEvent args)
     {
         organ.Comp.ContainingBody = args.Target;
+
+        var category = organ.Comp.Category?.ToString();
+        if (category is "LegLeft" or "LegRight")
+        {
+            var anatomy = EnsureComp<AnatomicalBodyComponent>(args.Target);
+            if (category == "LegLeft")
+                anatomy.HadLeftLeg = true;
+            else
+                anatomy.HadRightLeg = true;
+            Dirty(args.Target, anatomy);
+        }
+
         _movement.RefreshMovementSpeedModifiers(args.Target);
     }
 
@@ -264,18 +276,29 @@ public sealed class AnatomicalPartSystem : EntitySystem
 
     private void OnRefreshMovementSpeed(Entity<MovementSpeedModifierComponent> body, RefreshMovementSpeedModifiersEvent args)
     {
-        // Leg injuries reduce walking and sprinting speed. Missing legs count
-        // as zero function, while the remaining leg can still provide limited mobility.
-        var left = GetLegCapacity(body.Owner, "LegLeft");
-        var right = GetLegCapacity(body.Owner, "LegRight");
-
-        // Species without leg organs (e.g. slimes) must retain their normal
-        // movement. If at least one leg exists, an absent opposite leg counts
-        // as zero capacity.
-        if (left == null && right == null)
+        // The baseline flags survive amputation. This distinguishes naturally
+        // legless species from characters who have lost both leg organs.
+        if (!TryComp<AnatomicalBodyComponent>(body, out var anatomy))
             return;
 
-        var total = ((left ?? 0f) + (right ?? 0f)) * 0.5f;
+        var legCount = 0;
+        var total = 0f;
+        if (anatomy.HadLeftLeg)
+        {
+            legCount++;
+            total += GetLegCapacity(body.Owner, "LegLeft") ?? 0f;
+        }
+
+        if (anatomy.HadRightLeg)
+        {
+            legCount++;
+            total += GetLegCapacity(body.Owner, "LegRight") ?? 0f;
+        }
+
+        if (legCount == 0)
+            return;
+
+        total /= legCount;
         args.ModifySpeed(
             0.35f + 0.65f * total,
             0.2f + 0.8f * total);
