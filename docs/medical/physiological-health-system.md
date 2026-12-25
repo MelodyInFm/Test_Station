@@ -5,10 +5,10 @@
 - Every entity inheriting from `OrganBase` now receives a networked `AnatomicalPartComponent` with independent soft-tissue, bone, vascular, and nerve injury values.
 - `AnatomicalPartSystem.ApplyTrauma` and `TreatTrauma` provide the authoritative API for adding and repairing injuries. Values are clamped to 0-100. Ranged projectile and hitscan damage now also route to the selected anatomical zone (Ctrl+R cycles zones) and derive tissue injury from the damage types actually dealt.
 - Vascular injury creates a local wound bleed rate. `BloodstreamSystem.TickBleed` now raises `BleedModifierEvent` even when the aggregate bleed counter is zero, allowing local wounds to contribute to the existing bloodstream tick. The anatomical system adds each wound once and reduces its rate using the body's existing clotting/reduction value.
-- Systemic blood loss reduces calculated perfusion of every attached anatomical part. Functional capacity now feeds walk/sprint speed modifiers for legged species; legless species retain their normal baseline. The system also exposes a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
+- Local vascular injury reduces perfusion at the injured part; systemic blood loss then reduces perfusion throughout the body. Functional capacity now feeds walk/sprint speed modifiers for legged species; legless species retain their normal baseline, and baseline leg-presence flags survive amputation so double amputees do not regain normal speed. The system also exposes a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
 - Organ injury is stored on the organ entity itself. Existing detachment moves that same entity, so injury state and existing visual/marking data remain with the detached part.
 - Health analyzer and cryo pod share an extended networked UI state. The client now displays affected organs with tissue, bone, vascular, nerve, wound bleeding, perfusion, functional capacity, and nociceptive-signal values.
-- Integration tests cover injury accumulation, wound-rate reduction after treatment, pain/function calculations, and the inclusion of a local wound in the containing body's bloodstream bleed tick.
+- Integration tests cover injury accumulation, wound-rate reduction after treatment, pain/function calculations, leg-trauma movement penalties, and the inclusion of a local wound in the containing body's bloodstream bleed tick.
 
 ## Architecture decisions
 
