@@ -69,7 +69,6 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             Shooter = args.Shooter,
             HitEntity = result?.HitEntity,
             TargetZone = args.TargetZone,
-            TargetZone = args.TargetZone,
         };
 
         var attemptEvent = new AttemptHitscanRaycastFiredEvent { Data = data };
