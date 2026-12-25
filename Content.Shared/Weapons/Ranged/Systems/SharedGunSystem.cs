@@ -156,7 +156,7 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         gun.Comp.ShootCoordinates = GetCoordinates(msg.Coordinates);
         gun.Comp.Target = GetEntity(msg.Target);
-        gun.Comp.TargetZone = msg.TargetZone;
+        gun.Comp.TargetZone = Enum.IsDefined(msg.TargetZone) ? msg.TargetZone : TargetBodyZone.Random;
         AttemptShoot(user.Value, gun);
         if (msg.Continuous)
             gun.Comp.ShotCounter = 0;
