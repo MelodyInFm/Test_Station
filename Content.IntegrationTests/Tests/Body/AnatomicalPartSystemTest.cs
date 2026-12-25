@@ -2,6 +2,7 @@
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
 
 namespace Content.IntegrationTests.Tests.Body;
 
