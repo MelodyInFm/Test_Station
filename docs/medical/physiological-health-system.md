@@ -3,7 +3,7 @@
 ## Implemented in this branch
 
 - Every entity inheriting from `OrganBase` now receives a networked `AnatomicalPartComponent` with independent soft-tissue, bone, vascular, and nerve injury values.
-- `AnatomicalPartSystem.ApplyTrauma` and `TreatTrauma` provide the authoritative API for adding and repairing injuries. Values are clamped to 0-100.
+- `AnatomicalPartSystem.ApplyTrauma` and `TreatTrauma` provide the authoritative API for adding and repairing injuries. Values are clamped to 0-100. Ranged projectile and hitscan damage now also route to the selected anatomical zone (Ctrl+R cycles zones) and derive tissue injury from the damage types actually dealt.
 - Vascular injury creates a local wound bleed rate. `BloodstreamSystem.TickBleed` now raises `BleedModifierEvent` even when the aggregate bleed counter is zero, allowing local wounds to contribute to the existing bloodstream tick. The anatomical system adds each wound once and reduces its rate using the body's existing clotting/reduction value.
 - Systemic blood loss reduces calculated perfusion of every attached anatomical part. The system also exposes functional capacity and a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
 - Organ injury is stored on the organ entity itself. Existing detachment moves that same entity, so injury state and existing visual/marking data remain with the detached part.
@@ -21,7 +21,7 @@
 
 This is a real code foundation, not the complete physiology overhaul.
 
-1. The current combat hit pipeline does not provide a struck anatomical region. `ApplyTrauma` is therefore an explicit organ-targeted API and is not yet called automatically by melee, projectile, hitscan, or explosion damage. Randomly assigning aggregate damage to a limb would be misleading.
+1. Ranged projectiles and hitscan now carry the shooter's selected body zone and apply localized injury. The default `Random` zone retains legacy aggregate damage. Melee, explosions, environmental damage, and other non-ranged hit sources still do not identify a struck organ and are not yet anatomically localized.
 2. Functional capacity and nociceptive signal are currently calculated and reported; movement, grip strength, consciousness, and pain perception are not yet driven by them.
 3. Analgesics and the existing pain-numbness trait are not yet wired into the new nociceptive signal.
 4. Organ-specific heart, lung, liver, and kidney failure; oxygen delivery; systemic shock; and recovery are not yet simulated.
@@ -30,7 +30,7 @@ This is a real code foundation, not the complete physiology overhaul.
 
 ## Next implementation stages
 
-1. Introduce explicit hit-location data into combat and route real damage to the affected organ without double-counting legacy mob damage.
+1. Extend explicit hit-location routing to melee, explosions, and other relevant damage sources without double-counting legacy mob damage.
 2. Connect limb function to movement, hand/grip actions, and consciousness/pain perception.
 3. Add organ-specific physiology and systemic shock/perfusion feedback.
 4. Add surgical treatment, amputation, transplantation, and functional prostheses.
