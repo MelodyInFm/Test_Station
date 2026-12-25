@@ -86,6 +86,10 @@ binds:
   type: State
   key: NumpadNum5
 # Misc
+- function: CycleTargetBodyZone
+  type: State
+  key: R
+  mod1: Control
 - function: ShowEscapeMenu
   type: State
   key: F10
