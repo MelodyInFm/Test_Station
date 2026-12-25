@@ -264,14 +264,20 @@ public sealed class AnatomicalPartSystem : EntitySystem
         // as zero function, while the remaining leg can still provide limited mobility.
         var left = GetLegCapacity(body.Owner, "LegLeft");
         var right = GetLegCapacity(body.Owner, "LegRight");
-        var total = (left + right) * 0.5f;
 
+        // Species without leg organs (e.g. slimes) must retain their normal
+        // movement. If at least one leg exists, an absent opposite leg counts
+        // as zero capacity.
+        if (left == null && right == null)
+            return;
+
+        var total = ((left ?? 0f) + (right ?? 0f)) * 0.5f;
         args.ModifySpeed(
             0.35f + 0.65f * total,
             0.2f + 0.8f * total);
     }
 
-    private float GetLegCapacity(EntityUid body, string category)
+    private float? GetLegCapacity(EntityUid body, string category)
     {
         foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
         {
@@ -279,7 +285,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
                 return GetFunctionalCapacity(organ.Owner);
         }
 
-        return 0f;
+        return null;
     }
 
     private void OnRejuvenate(Entity<BodyComponent> body, ref RejuvenateEvent args)
