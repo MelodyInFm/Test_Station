@@ -69,7 +69,7 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
                 && targetZone.Zone != TargetBodyZone.Random
                 && TryComp<Content.Shared.Body.Components.BodyComponent>(target, out _))
             {
-                _anatomicalParts.ApplyProjectileTrauma(target, targetZone.Zone, Math.Clamp(damage.GetTotal().Int(), 1, 100));
+                _anatomicalParts.ApplyProjectileTrauma(target, targetZone.Zone, damage);
             }
 
             if (!Deleted(target))
