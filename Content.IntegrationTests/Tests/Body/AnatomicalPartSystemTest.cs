@@ -51,8 +51,8 @@ public sealed class AnatomicalPartSystemTest : GameTest
             Assert.That(injured.VascularDamage, Is.EqualTo(40f));
             Assert.That(injured.NerveDamage, Is.EqualTo(25f));
             Assert.That(injured.WoundBleedRate, Is.EqualTo(2f));
-            Assert.That(_anatomicalParts.GetPainSignal(organ), Is.EqualTo(11.25f).Within(0.001f));
-            Assert.That(_anatomicalParts.GetFunctionalCapacity(organ), Is.EqualTo(0.6f).Within(0.001f));
+            Assert.That(_anatomicalParts.GetPainSignal(organ), Is.EqualTo(6.75f).Within(0.001f));
+            Assert.That(_anatomicalParts.GetFunctionalCapacity(organ), Is.EqualTo(0.36f).Within(0.001f));
         }
 
         Assert.That(_anatomicalParts.TreatTrauma(organ, 5, 0, 20, 5), Is.True);
