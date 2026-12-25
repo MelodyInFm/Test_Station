@@ -24,6 +24,9 @@ public sealed class RequestShootEvent : EntityEventArgs
     /// </summary>
     public NetEntity? Target;
 
+    /// <summary>Selected anatomical aiming zone.</summary>
+    public TargetBodyZone TargetZone = TargetBodyZone.Random;
+
     /// <summary>
     /// If the client wants to continuously shoot.
     /// If true, the gun will continue firing until a stop event is sent from the client.
