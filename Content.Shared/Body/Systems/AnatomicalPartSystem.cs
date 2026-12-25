@@ -89,6 +89,8 @@ public sealed class AnatomicalPartSystem : EntitySystem
             part.WoundBleedRate *= part.VascularDamage / oldVascular;
 
         Dirty(organ, part);
+        if (part.ContainingBody is { } body)
+            _movement.RefreshMovementSpeedModifiers(body);
         return true;
     }
 
@@ -291,6 +293,8 @@ public sealed class AnatomicalPartSystem : EntitySystem
             organ.Comp2.WoundBleedRate = 0;
             Dirty(organ.Owner, organ.Comp2);
         }
+
+        _movement.RefreshMovementSpeedModifiers(body.Owner);
     }
 
     private static float AddDamage(float current, float amount)
