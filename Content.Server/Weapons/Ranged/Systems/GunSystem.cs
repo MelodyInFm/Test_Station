@@ -207,6 +207,11 @@ public sealed partial class GunSystem : SharedGunSystem
             Dirty(uid, targeted);
         }
 
+        // Preserve the shooter's selected anatomical zone on this projectile.
+        var targetZone = EnsureComp<ProjectileTargetZoneComponent>(uid);
+        targetZone.Zone = gun.Comp.TargetZone;
+        Dirty(uid, targetZone);
+
         // Do a throw
         if (!HasComp<ProjectileComponent>(uid))
         {
