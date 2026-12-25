@@ -5,7 +5,7 @@
 - Every entity inheriting from `OrganBase` now receives a networked `AnatomicalPartComponent` with independent soft-tissue, bone, vascular, and nerve injury values.
 - `AnatomicalPartSystem.ApplyTrauma` and `TreatTrauma` provide the authoritative API for adding and repairing injuries. Values are clamped to 0-100. Ranged projectile and hitscan damage now also route to the selected anatomical zone (Ctrl+R cycles zones) and derive tissue injury from the damage types actually dealt.
 - Vascular injury creates a local wound bleed rate. `BloodstreamSystem.TickBleed` now raises `BleedModifierEvent` even when the aggregate bleed counter is zero, allowing local wounds to contribute to the existing bloodstream tick. The anatomical system adds each wound once and reduces its rate using the body's existing clotting/reduction value.
-- Systemic blood loss reduces calculated perfusion of every attached anatomical part. The system also exposes functional capacity and a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
+- Systemic blood loss reduces calculated perfusion of every attached anatomical part. Functional capacity now feeds walk/sprint speed modifiers for legged species; legless species retain their normal baseline. The system also exposes a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
 - Organ injury is stored on the organ entity itself. Existing detachment moves that same entity, so injury state and existing visual/marking data remain with the detached part.
 - Health analyzer and cryo pod share an extended networked UI state. The client now displays affected organs with tissue, bone, vascular, nerve, wound bleeding, perfusion, functional capacity, and nociceptive-signal values.
 - Integration tests cover injury accumulation, wound-rate reduction after treatment, pain/function calculations, and the inclusion of a local wound in the containing body's bloodstream bleed tick.
@@ -22,7 +22,7 @@
 This is a real code foundation, not the complete physiology overhaul.
 
 1. Ranged projectiles and hitscan now carry the shooter's selected body zone and apply localized injury. The default `Random` zone retains legacy aggregate damage. Melee, explosions, environmental damage, and other non-ranged hit sources still do not identify a struck organ and are not yet anatomically localized.
-2. Functional capacity and nociceptive signal are currently calculated and reported; movement, grip strength, consciousness, and pain perception are not yet driven by them.
+2. Leg injury affects overall walk/sprint speed, but gait, falling, jumping, individual limb control, grip strength, and arm/hand action restrictions are not yet implemented. Nociceptive signal is calculated and reported but is not yet connected to conscious pain perception.
 3. Analgesics and the existing pain-numbness trait are not yet wired into the new nociceptive signal.
 4. Organ-specific heart, lung, liver, and kidney failure; oxygen delivery; systemic shock; and recovery are not yet simulated.
 5. The repository has surgical tools but no general surgical replacement workflow in the inspected code. Surgical repair, amputation procedures, compatible prosthetic parts, power/battery behavior, and prosthesis control are not yet implemented.
