@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Audio;
@@ -143,6 +144,10 @@ public sealed partial class GunComponent : Component
     /// </summary>
     [ViewVariables]
     public EntityUid? Target = null;
+
+    /// <summary>Current anatomical aiming zone, captured by each fired projectile.</summary>
+    [ViewVariables]
+    public TargetBodyZone TargetZone = TargetBodyZone.Random;
 
     /// <summary>
     ///     The base value for how many shots to fire per burst.
