@@ -150,6 +150,7 @@ public sealed partial class GunSystem : SharedGunSystem
                         Gun = gun,
                         Shooter = user,
                         Target = gun.Comp.Target,
+                        TargetZone = gun.Comp.TargetZone,
                     };
                     RaiseLocalEvent(ent.Value, ref hitscanEv);
 
