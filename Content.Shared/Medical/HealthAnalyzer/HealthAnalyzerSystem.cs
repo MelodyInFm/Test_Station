@@ -208,7 +208,7 @@ public abstract partial class HealthAnalyzerSystem : EntitySystem
         {
             var part = organ.Comp2;
             anatomy.Add(new AnatomicalOrganReport(
-                organ.Comp.Category?.ToString() ?? "organ",
+                organ.Comp1.Category?.ToString() ?? "organ",
                 part.SoftTissueDamage,
                 part.BoneDamage,
                 part.VascularDamage,
