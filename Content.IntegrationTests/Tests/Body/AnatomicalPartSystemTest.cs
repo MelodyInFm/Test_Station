@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared.Body.Components;
@@ -22,6 +23,12 @@ public sealed class AnatomicalPartSystemTest : GameTest
 
     [SidedDependency(Side.Server)]
     private AnatomicalPartSystem _anatomicalParts = default!;
+
+    [SidedDependency(Side.Server)]
+    private BodySystem _body = default!;
+
+    [SidedDependency(Side.Server)]
+    private BloodstreamSystem _bloodstream = default!;
 
     [Test]
     [RunOnSide(Side.Server)]
@@ -55,5 +62,23 @@ public sealed class AnatomicalPartSystemTest : GameTest
             Assert.That(treated.NerveDamage, Is.EqualTo(20f));
             Assert.That(treated.WoundBleedRate, Is.EqualTo(1f));
         }
+    }
+
+    [Test]
+    [RunOnSide(Side.Server)]
+    [Description("A local vascular wound is included in the containing body's bloodstream bleed tick.")]
+    public void LocalWoundContributesToBloodstreamTick()
+    {
+        var body = SSpawn("MobHuman");
+        var organ = _body.EnumerateOrgans<AnatomicalPartComponent>(body).First().Owner;
+
+        Assert.That(_anatomicalParts.ApplyTrauma(organ, 0, 0, 40, 0), Is.True);
+
+        var before = SComp<AnatomicalPartComponent>(organ).WoundBleedRate;
+        _bloodstream.TickBleed((body, SComp<BloodstreamComponent>(body)));
+        var after = SComp<AnatomicalPartComponent>(organ).WoundBleedRate;
+
+        Assert.That(before, Is.EqualTo(2f));
+        Assert.That(after, Is.LessThan(before));
     }
 }
