@@ -24,3 +24,6 @@ health-analyzer-window-scan-mode-active = Active
 health-analyzer-window-scan-mode-inactive = Inactive
 
 health-analyzer-popup-scan-target = {CAPITALIZE(THE($user))} is trying to scan you!
+
+health-analyzer-anatomy-heading = Anatomical findings
+health-analyzer-anatomy-entry = {$part}: soft tissue {$soft}%, bone {$bone}%, vessels {$vascular}%, nerves {$nerve}%, wound bleed {$bleed}, perfusion {$perfusion}%, function {$function}%, nociceptive signal {$pain}%.
