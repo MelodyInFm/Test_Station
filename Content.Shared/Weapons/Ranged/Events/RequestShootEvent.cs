@@ -1,3 +1,4 @@
+using Content.Shared.Weapons.Ranged;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
