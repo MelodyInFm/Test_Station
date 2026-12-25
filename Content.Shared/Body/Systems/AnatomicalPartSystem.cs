@@ -174,7 +174,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
 
         foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
         {
-            if (organ.Comp.Category?.ToString() != category)
+            if (organ.Comp1.Category?.ToString() != category)
                 continue;
 
             return ApplyTrauma(organ.Owner, softTissue, bone, vascular, nerve);
@@ -235,7 +235,10 @@ public sealed class AnatomicalPartSystem : EntitySystem
     {
         organ.Comp.ContainingBody = args.Target;
 
-        var category = organ.Comp.Category?.ToString();
+        if (!TryComp<OrganComponent>(organ.Owner, out var organComponent))
+            return;
+
+        var category = organComponent.Category?.ToString();
         if (category is "LegLeft" or "LegRight")
         {
             var anatomy = EnsureComp<AnatomicalBodyComponent>(args.Target);
@@ -308,7 +311,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
     {
         foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
         {
-            if (organ.Comp.Category?.ToString() == category)
+            if (organ.Comp1.Category?.ToString() == category)
                 return GetFunctionalCapacity(organ.Owner);
         }
 
