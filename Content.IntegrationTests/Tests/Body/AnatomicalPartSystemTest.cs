@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
+using Content.Shared.Weapons.Ranged;
 
 namespace Content.IntegrationTests.Tests.Body;
 
@@ -61,6 +62,27 @@ public sealed class AnatomicalPartSystemTest : GameTest
             Assert.That(treated.VascularDamage, Is.EqualTo(20f));
             Assert.That(treated.NerveDamage, Is.EqualTo(20f));
             Assert.That(treated.WoundBleedRate, Is.EqualTo(1f));
+        }
+    }
+
+    [Test]
+    [RunOnSide(Side.Server)]
+    [Description("A selected projectile zone applies injury to the matching anatomical organ.")]
+    public void SelectedProjectileZoneLocalizesTrauma()
+    {
+        var body = SSpawn("MobHuman");
+        var head = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
+            .First(organ => organ.Comp.Category?.ToString() == "Head");
+
+        Assert.That(_anatomicalParts.ApplyProjectileTrauma(body, TargetBodyZone.Head, 30f), Is.True);
+
+        var injured = SComp<AnatomicalPartComponent>(head.Owner);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(injured.SoftTissueDamage, Is.EqualTo(30f));
+            Assert.That(injured.BoneDamage, Is.EqualTo(10.5f).Within(0.001f));
+            Assert.That(injured.VascularDamage, Is.EqualTo(7.5f).Within(0.001f));
+            Assert.That(injured.NerveDamage, Is.EqualTo(4.5f).Within(0.001f));
         }
     }
 
