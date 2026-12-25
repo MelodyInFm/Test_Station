@@ -7,6 +7,7 @@ using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Body.Systems;
 using Content.Shared.Weapons.Ranged;
+using Content.Shared.Movement.Components;
 
 namespace Content.IntegrationTests.Tests.Body;
 
@@ -89,6 +90,22 @@ public sealed class AnatomicalPartSystemTest : GameTest
             Assert.That(injured.VascularDamage, Is.EqualTo(12f).Within(0.001f));
             Assert.That(injured.NerveDamage, Is.EqualTo(3.6f).Within(0.001f));
         }
+    }
+
+    [Test]
+    [RunOnSide(Side.Server)]
+    [Description("Severe injury to one leg reduces movement speed.")]
+    public void LegTraumaReducesMovementSpeed()
+    {
+        var body = SSpawn("MobHuman");
+        var leg = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
+            .First(organ => organ.Comp.Category?.ToString() == "LegLeft");
+
+        var before = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
+        Assert.That(_anatomicalParts.ApplyTrauma(leg.Owner, 100, 100, 0, 100), Is.True);
+        var after = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
+
+        Assert.That(after, Is.LessThan(before));
     }
 
     [Test]
