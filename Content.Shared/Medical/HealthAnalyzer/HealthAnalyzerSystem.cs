@@ -1,3 +1,4 @@
+using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.EntitySystems;
@@ -21,6 +22,8 @@ public abstract partial class HealthAnalyzerSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private BloodstreamSystem _bloodstream = default!;
+    [Dependency] private BodySystem _bodySystem = default!;
+    [Dependency] private AnatomicalPartSystem _anatomicalParts = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
@@ -199,13 +202,31 @@ public abstract partial class HealthAnalyzerSystem : EntitySystem
         if (_unrevivableQuery.TryComp(entity, out var unrevivableComp) && unrevivableComp.Analyzable)
             unrevivable = true;
 
+        var anatomy = new List<AnatomicalOrganReport>();
+        foreach (var organ in _bodySystem.EnumerateOrgans<AnatomicalPartComponent>(entity))
+        {
+            var part = organ.Comp2;
+            anatomy.Add(new AnatomicalOrganReport(
+                organ.Comp.Category?.ToString() ?? "organ",
+                part.SoftTissueDamage,
+                part.BoneDamage,
+                part.VascularDamage,
+                part.NerveDamage,
+                part.WoundBleedRate,
+                _anatomicalParts.GetPerfusion(organ.Owner),
+                _anatomicalParts.GetFunctionalCapacity(organ.Owner),
+                _anatomicalParts.GetPainSignal(organ.Owner)
+            ));
+        }
+
         return new HealthAnalyzerUiState(
             GetNetEntity(entity),
             float.NaN,
             bloodAmount,
             scanMode,
             bleeding,
-            unrevivable
+            unrevivable,
+            anatomy
         );
     }
 
