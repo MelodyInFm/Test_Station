@@ -2,6 +2,7 @@ using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Weapons.Ranged;
 
 namespace Content.Shared.Body.Systems;
 
@@ -26,6 +27,46 @@ public sealed class AnatomicalPartSystem : EntitySystem
         SubscribeLocalEvent<AnatomicalPartComponent, OrganGotRemovedEvent>(OnOrganRemoved);
         SubscribeLocalEvent<BloodstreamComponent, BleedModifierEvent>(OnBleedModifier);
         SubscribeLocalEvent<BodyComponent, RejuvenateEvent>(OnRejuvenate);
+    }
+
+    /// <summary>
+    /// Applies a projectile wound to the organ matching the shooter's selected
+    /// anatomical zone. The ordinary mob damage remains handled by DamageableSystem.
+    /// </summary>
+    public bool ApplyProjectileTrauma(EntityUid body, TargetBodyZone zone, float severity)
+    {
+        if (zone == TargetBodyZone.Random || !float.IsFinite(severity) || severity <= 0)
+            return false;
+
+        var category = zone switch
+        {
+            TargetBodyZone.Head => "Head",
+            TargetBodyZone.Torso => "Torso",
+            TargetBodyZone.LeftArm => "ArmLeft",
+            TargetBodyZone.RightArm => "ArmRight",
+            TargetBodyZone.LeftLeg => "LegLeft",
+            TargetBodyZone.RightLeg => "LegRight",
+            _ => null,
+        };
+
+        if (category == null)
+            return false;
+
+        foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
+        {
+            if (organ.Comp.Category?.ToString() != category)
+                continue;
+
+            var wound = Math.Clamp(severity, 1f, 100f);
+            return ApplyTrauma(
+                organ.Owner,
+                wound,
+                wound * 0.35f,
+                wound * 0.25f,
+                wound * 0.15f);
+        }
+
+        return false;
     }
 
     /// <summary>
