@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Damage;
+using Content.Shared.Weapons.Ranged;
 using Robust.Shared.Map;
 
 namespace Content.Shared.Weapons.Hitscan.Events;
@@ -35,6 +36,9 @@ public record struct HitscanTraceEvent
     /// Target that was being aimed at (Not necessarily hit).
     /// </summary>
     public EntityUid? Target;
+
+    /// <summary>Selected anatomical zone at the time of firing.</summary>
+    public TargetBodyZone TargetZone;
 }
 
 /// <summary>
@@ -66,6 +70,9 @@ public record struct HitscanRaycastFiredData
     /// Player who shot the gun, if null the gun was fired by itself.
     /// </summary>
     public EntityUid? Shooter;
+
+    /// <summary>Selected anatomical zone at the time of firing.</summary>
+    public TargetBodyZone TargetZone;
 }
 
 /// <summary>
