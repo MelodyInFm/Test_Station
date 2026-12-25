@@ -50,7 +50,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     /// <param name="state">The state that carries the information about the patient.</param>
     public void Populate(HealthAnalyzerUiState state)
     {
-        PopulateDataFields(state.TargetEntity, state.ScanMode, state.BloodLevel, state.Unrevivable, state.Bleeding);
+        PopulateDataFields(state.TargetEntity, state.ScanMode, state.BloodLevel, state.Unrevivable, state.Bleeding, state.Anatomy);
         if (!float.IsNaN(state.Temperature))
             PopulateTemperature(state.Temperature);
     }
@@ -63,8 +63,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     /// <param name="bloodlevel">The bloodlevel of the entity.</param>
     /// <param name="unrevivable">Whether this entity is revivable.</param>
     /// <param name="bleeding">Whether this entity is bleeding.</param>
-    private void PopulateDataFields(NetEntity? targetEntity, bool scanMode, float bloodlevel, bool unrevivable, bool bleeding)
+    private void PopulateDataFields(NetEntity? targetEntity, bool scanMode, float bloodlevel, bool unrevivable, bool bleeding, List<AnatomicalOrganReport> anatomy)
     {
+        AnatomyContainer.RemoveAllChildren();
+        AnatomyContainer.Visible = false;
+        AnatomyDivider.Visible = false;
+
         var target = _entityManager.GetEntity(targetEntity);
 
         // If the entity has been deleted,
@@ -165,6 +169,56 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         var damagePerType = _damageable.GetAllDamage(target.Value).DamageDict;
 
         DrawDiagnosticGroups(damageSortedGroups, damagePerType);
+        DrawAnatomicalFindings(anatomy);
+    }
+
+    private void DrawAnatomicalFindings(List<AnatomicalOrganReport> anatomy)
+    {
+        AnatomyContainer.RemoveAllChildren();
+
+        var affected = anatomy.Where(part =>
+            part.SoftTissueDamage > 0
+            || part.BoneDamage > 0
+            || part.VascularDamage > 0
+            || part.NerveDamage > 0
+            || part.WoundBleedRate > 0
+            || part.Perfusion < 0.99f
+            || part.FunctionalCapacity < 0.99f).ToArray();
+
+        if (affected.Length == 0)
+            return;
+
+        AnatomyDivider.Visible = true;
+        AnatomyContainer.Visible = true;
+        AnatomyContainer.AddChild(new Label
+        {
+            Text = Loc.GetString("health-analyzer-anatomy-heading"),
+            FontColorOverride = Color.White,
+            Margin = new Thickness(0, 4),
+        });
+
+        foreach (var part in affected)
+        {
+            var text = Loc.GetString(
+                "health-analyzer-anatomy-entry",
+                ("part", part.Category.Replace("OrganCategory", "").Replace("_", " ")),
+                ("soft", part.SoftTissueDamage.ToString("F0")),
+                ("bone", part.BoneDamage.ToString("F0")),
+                ("vascular", part.VascularDamage.ToString("F0")),
+                ("nerve", part.NerveDamage.ToString("F0")),
+                ("bleed", part.WoundBleedRate.ToString("F1")),
+                ("perfusion", (part.Perfusion * 100f).ToString("F0")),
+                ("function", (part.FunctionalCapacity * 100f).ToString("F0")),
+                ("pain", part.PainSignal.ToString("F0"))
+            );
+
+            AnatomyContainer.AddChild(new RichTextLabel
+            {
+                Text = text,
+                Margin = new Thickness(0, 2),
+                MaxWidth = 340,
+            });
+        }
     }
 
     /// <summary>
