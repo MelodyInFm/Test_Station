@@ -127,7 +127,10 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 : Loc.GetString("health-analyzer-window-entity-unknown-text");
 
         if (!_entityManager.HasComponent<DamageableComponent>(target.Value))
+        {
+            DrawAnatomicalFindings(anatomy);
             return;
+        }
 
         // Total Damage
         DamageLabel.Text = _damageable.GetTotalDamage(target.Value).ToString();
