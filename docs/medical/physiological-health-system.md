@@ -8,7 +8,7 @@
 - Systemic blood loss reduces calculated perfusion of every attached anatomical part. The system also exposes functional capacity and a nociceptive signal. Nerve injury and poor perfusion reduce the signal without removing structural damage.
 - Organ injury is stored on the organ entity itself. Existing detachment moves that same entity, so injury state and existing visual/marking data remain with the detached part.
 - Health analyzer and cryo pod share an extended networked UI state. The client now displays affected organs with tissue, bone, vascular, nerve, wound bleeding, perfusion, functional capacity, and nociceptive-signal values.
-- An integration test covers injury accumulation, derived bleeding, pain/function calculations, and treatment.
+- Integration tests cover injury accumulation, wound-rate reduction after treatment, pain/function calculations, and the inclusion of a local wound in the containing body's bloodstream bleed tick.
 
 ## Architecture decisions
 
