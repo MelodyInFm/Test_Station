@@ -3,6 +3,7 @@ using Content.Server.Destructible;
 using Content.Server.Effects;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Camera;
+using Content.Shared.Body;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -67,7 +68,7 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
         {
             if (TryComp<ProjectileTargetZoneComponent>(uid, out var targetZone)
                 && targetZone.Zone != TargetBodyZone.Random
-                && TryComp<Content.Shared.Body.Components.BodyComponent>(target, out _))
+                && TryComp<BodyComponent>(target, out _))
             {
                 _anatomicalParts.ApplyProjectileTrauma(target, targetZone.Zone, damage);
             }
