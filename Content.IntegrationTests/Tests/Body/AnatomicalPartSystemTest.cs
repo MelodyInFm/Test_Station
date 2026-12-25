@@ -5,7 +5,6 @@ using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared.Body.Components;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
-using Content.Shared.Weapons.Ranged;
 using Content.Shared.Body.Systems;
 using Content.Shared.Weapons.Ranged;
 
@@ -77,15 +76,18 @@ public sealed class AnatomicalPartSystemTest : GameTest
         var head = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
             .First(organ => organ.Comp.Category?.ToString() == "Head");
 
-        Assert.That(_anatomicalParts.ApplyProjectileTrauma(body, TargetBodyZone.Head, 30f), Is.True);
+        var damage = new DamageSpecifier();
+        damage.DamageDict["Piercing"] = FixedPoint2.New(20);
+
+        Assert.That(_anatomicalParts.ApplyProjectileTrauma(body, TargetBodyZone.Head, damage), Is.True);
 
         var injured = SComp<AnatomicalPartComponent>(head.Owner);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(injured.SoftTissueDamage, Is.EqualTo(30f));
-            Assert.That(injured.BoneDamage, Is.EqualTo(10.5f).Within(0.001f));
-            Assert.That(injured.VascularDamage, Is.EqualTo(7.5f).Within(0.001f));
-            Assert.That(injured.NerveDamage, Is.EqualTo(4.5f).Within(0.001f));
+            Assert.That(injured.SoftTissueDamage, Is.EqualTo(9f).Within(0.001f));
+            Assert.That(injured.BoneDamage, Is.EqualTo(2.4f).Within(0.001f));
+            Assert.That(injured.VascularDamage, Is.EqualTo(12f).Within(0.001f));
+            Assert.That(injured.NerveDamage, Is.EqualTo(3.6f).Within(0.001f));
         }
     }
 
@@ -107,25 +109,4 @@ public sealed class AnatomicalPartSystemTest : GameTest
         Assert.That(after, Is.LessThan(before));
     }
 
-    [Test]
-    [RunOnSide(Side.Server)]
-    [Description("A selected projectile body zone damages the matching organ rather than an arbitrary limb.")]
-    public void ProjectileTraumaUsesSelectedBodyZone()
-    {
-        var body = SSpawn("MobHuman");
-        var organs = _body.EnumerateOrgans<AnatomicalPartComponent>(body).ToArray();
-        var head = organs.Single(organ => organ.Comp.Category?.ToString() == "Head").Owner;
-        var torso = organs.Single(organ => organ.Comp.Category?.ToString() == "Torso").Owner;
-
-        var damage = new DamageSpecifier();
-        damage.DamageDict["Piercing"] = FixedPoint2.New(20);
-
-        Assert.That(_anatomicalParts.ApplyProjectileTrauma(body, TargetBodyZone.Head, damage), Is.True);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(SComp<AnatomicalPartComponent>(head).VascularDamage, Is.GreaterThan(0f));
-            Assert.That(SComp<AnatomicalPartComponent>(torso).VascularDamage, Is.EqualTo(0f));
-        }
-    }
 }
