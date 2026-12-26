@@ -231,7 +231,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 MaxWidth = 360,
             });
 
-            var findings = string.Join("\\n", new[]
+            var findings = string.Join("\n", new[]
             {
                 FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-soft-tissue"), part.SoftTissueDamage, damage: true),
                 FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-bone"), part.BoneDamage, damage: true),
@@ -243,7 +243,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             });
 
             if (part.WoundBleedRate > 0.01f)
-                findings += "\\n" + Loc.GetString("health-analyzer-anatomy-bleeding", ("rate", part.WoundBleedRate.ToString("F1")));
+                findings += "\n" + Loc.GetString("health-analyzer-anatomy-bleeding", ("rate", part.WoundBleedRate.ToString("F1")));
 
             card.AddChild(new RichTextLabel
             {
