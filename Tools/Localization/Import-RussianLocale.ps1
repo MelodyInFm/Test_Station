@@ -37,7 +37,7 @@ $Copied = 0
 $Missing = [System.Collections.Generic.List[string]]::new()
 
 Get-ChildItem -Path $EnglishRoot -Filter '*.ftl' -File -Recurse | ForEach-Object {
-    $Relative = [System.IO.Path]::GetRelativePath($EnglishRoot, $_.FullName).Replace('\', '/')
+    $Relative = $_.FullName.Substring($EnglishRoot.TrimEnd('\').Length + 1).Replace('\', '/')
     if ($Preserve -contains $Relative) { return }
 
     $SourceFile = Join-Path $RussianSourceRoot $Relative
