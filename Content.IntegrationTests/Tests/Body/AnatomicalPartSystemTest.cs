@@ -3,6 +3,7 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared.Body.Components;
+using Content.Shared.Body;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Body;
@@ -96,7 +97,7 @@ public sealed class AnatomicalPartSystemTest : GameTest
     [Test]
     [RunOnSide(Side.Server)]
     [Description("Severe injury to one leg reduces movement speed.")]
-    public async Task LegTraumaReducesMovementSpeed()
+    public void LegTraumaReducesMovementSpeed()
     {
         var body = SSpawn("MobHuman");
         var leg = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
@@ -105,13 +106,18 @@ public sealed class AnatomicalPartSystemTest : GameTest
         var before = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
         Assert.That(_anatomicalParts.ApplyTrauma(leg.Owner, 100, 100, 0, 100), Is.True);
 
-        // MovementSpeedModifierSystem skips refreshes while applying replicated
-        // state. Wait for the pair to leave that phase before asserting the
-        // resulting movement modifier.
-        await Pair.RunUntilSynced();
-
         var after = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
-        Assert.That(after, Is.LessThan(before));
+        var anatomy = SComp<AnatomicalBodyComponent>(body);
+        var part = SComp<AnatomicalPartComponent>(leg.Owner);
+        var organ = SComp<OrganComponent>(leg.Owner);
+
+        Assert.That(
+            after,
+            Is.LessThan(before),
+            $"Leg injury did not refresh movement speed. before={before}, after={after}, " +
+            $"capacity={_anatomicalParts.GetFunctionalCapacity(leg.Owner)}, " +
+            $"hadLeftLeg={anatomy.HadLeftLeg}, hadRightLeg={anatomy.HadRightLeg}, " +
+            $"partBody={part.ContainingBody}, organBody={organ.Body}");
     }
 
     [Test]
