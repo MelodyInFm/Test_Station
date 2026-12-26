@@ -218,12 +218,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
         bodyMap.AddChild(CreateBodyMapCell(anatomy, "Head"));
         bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
-        bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmLeft"));
-        bodyMap.AddChild(CreateBodyMapCell(anatomy, "Torso"));
         bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmRight"));
-        bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegLeft"));
-        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "Torso"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmLeft"));
         bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegRight"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegLeft"));
         AnatomyContainer.AddChild(bodyMap);
 
         foreach (var part in anatomy.OrderBy(part => GetAnatomicalSortOrder(part.Category)))
@@ -282,7 +282,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         if (part == null)
             return new RichTextLabel
             {
-                Text = $"[color=#77818C]{GetAnatomicalPartName(category)}\\n—[/color]",
+                Text = $"[color=#77818C]{GetAnatomicalPartName(category)}\n—[/color]",
                 Margin = new Thickness(2),
                 MaxWidth = 112,
             };
@@ -298,7 +298,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
         return new RichTextLabel
         {
-            Text = $"[color={color}][bold]{GetAnatomicalPartName(category)}[/bold]\\n{status}[/color]",
+            Text = $"[color={color}][bold]{GetAnatomicalPartName(category)}[/bold]\n{status}[/color]",
             Margin = new Thickness(3),
             MaxWidth = 112,
         };
