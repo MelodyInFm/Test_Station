@@ -25,5 +25,26 @@ health-analyzer-window-scan-mode-inactive = Inactive
 
 health-analyzer-popup-scan-target = {CAPITALIZE(THE($user))} is trying to scan you!
 
-health-analyzer-anatomy-heading = Anatomical findings
-health-analyzer-anatomy-entry = {$part}: soft tissue {$soft}%, bone {$bone}%, vessels {$vascular}%, nerves {$nerve}%, wound bleed {$bleed}, perfusion {$perfusion}%, function {$function}%, nociceptive signal {$pain}%.
+health-analyzer-anatomy-heading = BODY MAP & TISSUE STATUS
+health-analyzer-anatomy-summary = {$injured} / {$total} regions injured · {$bleeding} actively bleeding · mean perfusion {$perfusion}%
+health-analyzer-anatomy-status-healthy = INTACT
+health-analyzer-anatomy-status-injured = INJURED
+health-analyzer-anatomy-status-critical = CRITICAL
+health-analyzer-anatomy-soft-tissue = Tissue
+health-analyzer-anatomy-bone = Bone
+health-analyzer-anatomy-vessels = Vessels
+health-analyzer-anatomy-nerves = Nerves
+health-analyzer-anatomy-perfusion = Perfusion
+health-analyzer-anatomy-function = Function
+health-analyzer-anatomy-pain = Pain
+health-analyzer-anatomy-bleeding = [color=#FF6868]ACTIVE WOUND BLEEDING: {$rate}/tick[/color]
+health-analyzer-anatomy-part-head = Head
+health-analyzer-anatomy-part-torso = Torso
+health-analyzer-anatomy-part-left-arm = Left arm
+health-analyzer-anatomy-part-right-arm = Right arm
+health-analyzer-anatomy-part-left-hand = Left hand
+health-analyzer-anatomy-part-right-hand = Right hand
+health-analyzer-anatomy-part-left-leg = Left leg
+health-analyzer-anatomy-part-right-leg = Right leg
+health-analyzer-anatomy-part-left-foot = Left foot
+health-analyzer-anatomy-part-right-foot = Right foot
