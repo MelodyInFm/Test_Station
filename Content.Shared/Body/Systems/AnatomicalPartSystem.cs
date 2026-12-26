@@ -60,8 +60,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
             part.WoundBleedRate = Math.Clamp(part.WoundBleedRate + vascularDelta * BleedPerVascularDamage, 0, MaxLocalBleedRate);
 
         Dirty(organ, part);
-        if (part.ContainingBody is { } body)
-            _movement.RefreshMovementSpeedModifiers(body);
+        RefreshContainingBodyMovement(organ, part);
         return true;
     }
 
@@ -89,8 +88,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
             part.WoundBleedRate *= part.VascularDamage / oldVascular;
 
         Dirty(organ, part);
-        if (part.ContainingBody is { } body)
-            _movement.RefreshMovementSpeedModifiers(body);
+        RefreshContainingBodyMovement(organ, part);
         return true;
     }
 
@@ -249,7 +247,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
             Dirty(args.Target, anatomy);
         }
 
-        _movement.RefreshMovementSpeedModifiers(args.Target);
+        RefreshBodyMovement(args.Target);
     }
 
     private void OnOrganRemoved(Entity<AnatomicalPartComponent> organ, ref OrganGotRemovedEvent args)
@@ -275,6 +273,49 @@ public sealed class AnatomicalPartSystem : EntitySystem
             part.WoundBleedRate = Math.Max(0f, part.WoundBleedRate - args.BleedReductionAmount);
             Dirty(organ.Owner, part);
         }
+    }
+
+    /// <summary>
+    /// Resolves an organ's containing body from the canonical OrganComponent
+    /// relationship as a fallback, then ensures the body's original leg
+    /// baseline exists before refreshing movement modifiers.
+    /// </summary>
+    private void RefreshContainingBodyMovement(EntityUid organ, AnatomicalPartComponent part)
+    {
+        var body = part.ContainingBody;
+        if (body == null && TryComp<OrganComponent>(organ, out var organComponent))
+            body = organComponent.Body;
+
+        if (body == null)
+            return;
+
+        if (part.ContainingBody != body)
+        {
+            part.ContainingBody = body;
+            Dirty(organ, part);
+        }
+
+        RefreshBodyMovement(body.Value);
+    }
+
+    private void RefreshBodyMovement(EntityUid body)
+    {
+        var anatomy = EnsureComp<AnatomicalBodyComponent>(body);
+
+        // A body may already have its organs when this system first observes
+        // an injury (e.g. entities spawned from a prototype). Reconstruct the
+        // baseline from the currently attached organs in that case.
+        foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
+        {
+            var category = organ.Comp1.Category?.ToString();
+            if (category == "LegLeft")
+                anatomy.HadLeftLeg = true;
+            else if (category == "LegRight")
+                anatomy.HadRightLeg = true;
+        }
+
+        Dirty(body, anatomy);
+        _movement.RefreshMovementSpeedModifiers(body);
     }
 
     private void OnRefreshMovementSpeed(Entity<MovementSpeedModifierComponent> body, ref RefreshMovementSpeedModifiersEvent args)
