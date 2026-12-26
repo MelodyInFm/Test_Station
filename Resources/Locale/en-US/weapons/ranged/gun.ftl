@@ -60,3 +60,11 @@ gun-toggle-on = The {$target} turns on.
 gun-toggle-off = The {$target} turns off.
 gun-not-anchored = The {$target} isn't anchored to the ground!
 gun-network-ammo-examine = Current projectile type is [color=yellow]{$ammo}[/color].
+
+gun-target-zone-random = Target zone: automatic
+gun-target-zone-head = Target zone: head
+gun-target-zone-torso = Target zone: torso
+gun-target-zone-leftarm = Target zone: left arm
+gun-target-zone-rightarm = Target zone: right arm
+gun-target-zone-leftleg = Target zone: left leg
+gun-target-zone-rightleg = Target zone: right leg

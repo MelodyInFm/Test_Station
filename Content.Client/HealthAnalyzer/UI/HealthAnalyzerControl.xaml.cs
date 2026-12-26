@@ -50,7 +50,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     /// <param name="state">The state that carries the information about the patient.</param>
     public void Populate(HealthAnalyzerUiState state)
     {
-        PopulateDataFields(state.TargetEntity, state.ScanMode, state.BloodLevel, state.Unrevivable, state.Bleeding);
+        PopulateDataFields(state.TargetEntity, state.ScanMode, state.BloodLevel, state.Unrevivable, state.Bleeding, state.Anatomy);
         if (!float.IsNaN(state.Temperature))
             PopulateTemperature(state.Temperature);
     }
@@ -63,8 +63,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     /// <param name="bloodlevel">The bloodlevel of the entity.</param>
     /// <param name="unrevivable">Whether this entity is revivable.</param>
     /// <param name="bleeding">Whether this entity is bleeding.</param>
-    private void PopulateDataFields(NetEntity? targetEntity, bool scanMode, float bloodlevel, bool unrevivable, bool bleeding)
+    private void PopulateDataFields(NetEntity? targetEntity, bool scanMode, float bloodlevel, bool unrevivable, bool bleeding, List<AnatomicalOrganReport> anatomy)
     {
+        AnatomyContainer.RemoveAllChildren();
+        AnatomyContainer.Visible = false;
+        AnatomyDivider.Visible = false;
+
         var target = _entityManager.GetEntity(targetEntity);
 
         // If the entity has been deleted,
@@ -116,6 +120,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         BloodLabel.Text = !float.IsNaN(bloodlevel)
             ? $"{bloodlevel * 100:F1} %"
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
+        BloodLabel.FontColorOverride = float.IsNaN(bloodlevel)
+            ? Color.White
+            : bloodlevel < 0.35f ? Color.Red : bloodlevel < 0.6f ? Color.Yellow : Color.Green;
 
         StatusLabel.Text =
             _entityManager.TryGetComponent<MobStateComponent>(target.Value, out var mobStateComponent)
@@ -123,13 +130,17 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 : Loc.GetString("health-analyzer-window-entity-unknown-text");
 
         if (!_entityManager.HasComponent<DamageableComponent>(target.Value))
+        {
+            DrawAnatomicalFindings(anatomy);
             return;
+        }
 
         // Total Damage
         DamageLabel.Text = _damageable.GetTotalDamage(target.Value).ToString();
 
         // Alerts
-        var showAlerts = unrevivable || bleeding;
+        var lowBloodVolume = !float.IsNaN(bloodlevel) && bloodlevel < 0.6f;
+        var showAlerts = unrevivable || bleeding || lowBloodVolume;
 
         AlertsDivider.Visible = showAlerts;
         AlertsContainer.Visible = showAlerts;
@@ -155,6 +166,16 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 MaxWidth = 300,
             });
         }
+        if (lowBloodVolume)
+        {
+            AlertsContainer.AddChild(new RichTextLabel
+            {
+                Text = Loc.GetString("health-analyzer-window-entity-low-blood-text",
+                    ("level", (bloodlevel * 100f).ToString("F1"))),
+                Margin = new Thickness(0, 4),
+                MaxWidth = 300,
+            });
+        }
 
         // Damage Groups
         var damageSortedGroups =
@@ -165,6 +186,184 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         var damagePerType = _damageable.GetAllDamage(target.Value).DamageDict;
 
         DrawDiagnosticGroups(damageSortedGroups, damagePerType);
+        DrawAnatomicalFindings(anatomy);
+    }
+
+    private void DrawAnatomicalFindings(List<AnatomicalOrganReport> anatomy)
+    {
+        AnatomyContainer.RemoveAllChildren();
+        if (anatomy.Count == 0)
+        {
+            AnatomyDivider.Visible = false;
+            AnatomyContainer.Visible = false;
+            return;
+        }
+
+        AnatomyDivider.Visible = true;
+        AnatomyContainer.Visible = true;
+
+        var injured = anatomy.Count(part =>
+            part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
+            part.NerveDamage > 0 || part.WoundBleedRate > 0 || part.FunctionalCapacity < 0.99f);
+        var bleeding = anatomy.Count(part => part.WoundBleedRate > 0.01f);
+        var averagePerfusion = anatomy.Average(part => Math.Clamp(part.Perfusion, 0f, 1f)) * 100f;
+
+        AnatomyContainer.AddChild(new RichTextLabel
+        {
+            Text = Loc.GetString("health-analyzer-anatomy-heading"),
+            Margin = new Thickness(0, 5, 0, 2),
+            MaxWidth = 360,
+        });
+        AnatomyContainer.AddChild(new RichTextLabel
+        {
+            Text = Loc.GetString("health-analyzer-anatomy-summary",
+                ("injured", injured), ("total", anatomy.Count), ("bleeding", bleeding), ("perfusion", averagePerfusion.ToString("F0"))),
+            Margin = new Thickness(0, 0, 0, 5),
+            MaxWidth = 360,
+        });
+
+        // A compact front-view map makes the location of injuries readable at a glance.
+        var bodyMap = new GridContainer
+        {
+            Columns = 3,
+            HorizontalExpand = true,
+            Margin = new Thickness(0, 2, 0, 7),
+        };
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "Head"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmRight"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "Torso"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmLeft"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegRight"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegLeft"));
+        AnatomyContainer.AddChild(bodyMap);
+
+        foreach (var part in anatomy.OrderBy(part => GetAnatomicalSortOrder(part.Category)))
+        {
+            var isInjured = part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
+                            part.NerveDamage > 0 || part.WoundBleedRate > 0 || part.FunctionalCapacity < 0.99f;
+            var statusColor = !isInjured ? "#75D69A" : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f ? "#FF6868" : "#F2C66D";
+            var status = !isInjured
+                ? Loc.GetString("health-analyzer-anatomy-status-healthy")
+                : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f
+                    ? Loc.GetString("health-analyzer-anatomy-status-critical")
+                    : Loc.GetString("health-analyzer-anatomy-status-injured");
+
+            var card = new BoxContainer
+            {
+                Orientation = LayoutOrientation.Vertical,
+                Margin = new Thickness(0, 3, 0, 5),
+                HorizontalExpand = true,
+            };
+            card.AddChild(new RichTextLabel
+            {
+                Text = $"[color={statusColor}][bold]{GetAnatomicalPartName(part.Category)}[/bold][/color]    [color={statusColor}]{status}[/color]",
+                MaxWidth = 360,
+            });
+
+            var findings = string.Join("\n", new[]
+            {
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-soft-tissue"), part.SoftTissueDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-bone"), part.BoneDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-vessels"), part.VascularDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-nerves"), part.NerveDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-perfusion"), part.Perfusion * 100f, damage: false),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-function"), part.FunctionalCapacity * 100f, damage: false),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-pain"), part.PainSignal, damage: true),
+            });
+
+            if (part.WoundBleedRate > 0.01f)
+                findings += "\n" + Loc.GetString("health-analyzer-anatomy-bleeding", ("rate", part.WoundBleedRate.ToString("F1")));
+
+            card.AddChild(new RichTextLabel
+            {
+                Text = findings,
+                Margin = new Thickness(8, 2, 0, 0),
+                MaxWidth = 360,
+            });
+            AnatomyContainer.AddChild(card);
+        }
+    }
+
+    private RichTextLabel CreateBodyMapCell(List<AnatomicalOrganReport> anatomy, string? category)
+    {
+        if (category == null)
+            return new RichTextLabel { Text = " ", Margin = new Thickness(2), MaxWidth = 112 };
+
+        var part = anatomy.FirstOrDefault(entry => entry.Category == category);
+        if (part == null)
+            return new RichTextLabel
+            {
+                Text = $"[color=#77818C]{GetAnatomicalPartName(category)}\n{Loc.GetString("health-analyzer-anatomy-not-detected")}[/color]",
+                Margin = new Thickness(2),
+                MaxWidth = 112,
+            };
+
+        var injured = part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
+                      part.NerveDamage > 0 || part.WoundBleedRate > 0 || part.FunctionalCapacity < 0.99f;
+        var color = !injured ? "#75D69A" : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f ? "#FF6868" : "#F2C66D";
+        var status = !injured
+            ? Loc.GetString("health-analyzer-anatomy-status-healthy")
+            : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f
+                ? Loc.GetString("health-analyzer-anatomy-status-critical")
+                : Loc.GetString("health-analyzer-anatomy-status-injured");
+
+        return new RichTextLabel
+        {
+            Text = $"[color={color}][bold]{GetAnatomicalPartName(category)}[/bold]\n{status}[/color]",
+            Margin = new Thickness(3),
+            MaxWidth = 112,
+        };
+    }
+
+    private static int GetAnatomicalSortOrder(string category)
+    {
+        return category switch
+        {
+            "Head" => 0,
+            "Torso" => 1,
+            "ArmLeft" => 2,
+            "ArmRight" => 3,
+            "HandLeft" => 4,
+            "HandRight" => 5,
+            "LegLeft" => 6,
+            "LegRight" => 7,
+            "FootLeft" => 8,
+            "FootRight" => 9,
+            _ => 10,
+        };
+    }
+
+    private static string GetAnatomicalPartName(string category)
+    {
+        var key = category switch
+        {
+            "Head" => "health-analyzer-anatomy-part-head",
+            "Torso" => "health-analyzer-anatomy-part-torso",
+            "ArmLeft" => "health-analyzer-anatomy-part-left-arm",
+            "ArmRight" => "health-analyzer-anatomy-part-right-arm",
+            "HandLeft" => "health-analyzer-anatomy-part-left-hand",
+            "HandRight" => "health-analyzer-anatomy-part-right-hand",
+            "LegLeft" => "health-analyzer-anatomy-part-left-leg",
+            "LegRight" => "health-analyzer-anatomy-part-right-leg",
+            "FootLeft" => "health-analyzer-anatomy-part-left-foot",
+            "FootRight" => "health-analyzer-anatomy-part-right-foot",
+            _ => null,
+        };
+
+        return key == null ? category.Replace("_", " ") : Loc.GetString(key);
+    }
+
+    private static string FormatAnatomyGauge(string label, float value, bool damage)
+    {
+        value = Math.Clamp(float.IsFinite(value) ? value : 0f, 0f, 100f);
+        var filled = (int)MathF.Round(value / 10f);
+        var bar = new string('■', filled) + new string('·', 10 - filled);
+        var severity = damage ? value : 100f - value;
+        var color = severity >= 65f ? "#FF6868" : severity >= 25f ? "#F2C66D" : "#75D69A";
+        return $"[color=#B8C2CC]{label,-12}[/color] [color={color}]{bar}[/color] [color=white]{value,5:F1}%[/color]";
     }
 
     /// <summary>

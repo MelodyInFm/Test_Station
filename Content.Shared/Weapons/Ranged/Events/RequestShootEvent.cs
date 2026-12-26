@@ -1,3 +1,4 @@
+using Content.Shared.Weapons.Ranged;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
@@ -23,6 +24,9 @@ public sealed class RequestShootEvent : EntityEventArgs
     /// The target the player is shooting at, if any.
     /// </summary>
     public NetEntity? Target;
+
+    /// <summary>Selected anatomical aiming zone.</summary>
+    public TargetBodyZone TargetZone = TargetBodyZone.Random;
 
     /// <summary>
     /// If the client wants to continuously shoot.

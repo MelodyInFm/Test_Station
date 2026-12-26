@@ -464,19 +464,20 @@ public sealed partial class BloodstreamSystem : EntitySystem
 
     public void TickBleed(Entity<BloodstreamComponent> entity)
     {
-        // Removes blood from the bloodstream based on bleed amount (bleed rate)
-        // as well as stop their bleeding to a certain extent.
-        if (entity.Comp.BleedAmount <= 0)
-            return;
-
+        // Always raise this event, even when the body's aggregate bleed rate is
+        // zero. Anatomical wounds can contribute a local bleed source here.
         var ev = new BleedModifierEvent(entity.Comp.BleedAmount, entity.Comp.BleedReductionAmount);
         RaiseLocalEvent(entity, ref ev);
 
-        // Blood is removed from the bloodstream at a 1-1 rate with the bleed amount
-        TryBleedOut(entity.AsNullable(), ev.BleedAmount);
+        // Blood is removed from the bloodstream at a 1-1 rate with the combined
+        // systemic and local bleed rate.
+        if (ev.BleedAmount > 0)
+            TryBleedOut(entity.AsNullable(), ev.BleedAmount);
 
-        // Bleed rate is reduced by the bleed reduction amount in the bloodstream component.
-        TryModifyBleedAmount(entity.AsNullable(), -ev.BleedReductionAmount);
+        // Only the aggregate bleed rate is reduced here. Local wound rates are
+        // reduced by the anatomical system during BleedModifierEvent handling.
+        if (entity.Comp.BleedAmount > 0)
+            TryModifyBleedAmount(entity.AsNullable(), -ev.BleedReductionAmount);
     }
 
     /// <summary>

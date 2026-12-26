@@ -14,10 +14,18 @@ public sealed class HealthAnalyzerUiState : BoundUserInterfaceState
     public bool ScanMode;
     public bool Bleeding;
     public bool Unrevivable;
+    public List<AnatomicalOrganReport> Anatomy = new();
 
     public HealthAnalyzerUiState() {}
 
-    public HealthAnalyzerUiState(NetEntity? targetEntity, float temperature, float bloodLevel, bool scanMode, bool bleeding, bool unrevivable)
+    public HealthAnalyzerUiState(
+        NetEntity? targetEntity,
+        float temperature,
+        float bloodLevel,
+        bool scanMode,
+        bool bleeding,
+        bool unrevivable,
+        List<AnatomicalOrganReport>? anatomy = null)
     {
         TargetEntity = targetEntity;
         Temperature = temperature;
@@ -25,5 +33,6 @@ public sealed class HealthAnalyzerUiState : BoundUserInterfaceState
         ScanMode = scanMode;
         Bleeding = bleeding;
         Unrevivable = unrevivable;
+        Anatomy = anatomy ?? new List<AnatomicalOrganReport>();
     }
 }
