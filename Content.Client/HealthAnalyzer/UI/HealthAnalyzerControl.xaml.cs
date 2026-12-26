@@ -296,7 +296,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         if (part == null)
             return new RichTextLabel
             {
-                Text = $"[color=#77818C]{GetAnatomicalPartName(category)}\n—[/color]",
+                Text = $"[color=#77818C]{GetAnatomicalPartName(category)}\n{Loc.GetString("health-analyzer-anatomy-not-detected")}[/color]",
                 Margin = new Thickness(2),
                 MaxWidth = 112,
             };
