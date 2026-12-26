@@ -15,4 +15,16 @@ public sealed partial class AnatomicalBodyComponent : Component
 
     [DataField, AutoNetworkedField]
     public bool HadRightLeg;
+
+    // Captured immediately before the first injury-driven movement refresh.
+    // This preserves pre-existing movement modifiers when anatomical penalties
+    // are recomputed from the movement event's neutral defaults.
+    [DataField, AutoNetworkedField]
+    public bool HasMovementBaseline;
+
+    [DataField, AutoNetworkedField]
+    public float BaseWalkSpeedModifier = 1f;
+
+    [DataField, AutoNetworkedField]
+    public float BaseSprintSpeedModifier = 1f;
 }
