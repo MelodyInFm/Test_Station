@@ -178,50 +178,129 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     private void DrawAnatomicalFindings(List<AnatomicalOrganReport> anatomy)
     {
         AnatomyContainer.RemoveAllChildren();
-
-        var affected = anatomy.Where(part =>
-            part.SoftTissueDamage > 0
-            || part.BoneDamage > 0
-            || part.VascularDamage > 0
-            || part.NerveDamage > 0
-            || part.WoundBleedRate > 0
-            || part.Perfusion < 0.99f
-            || part.FunctionalCapacity < 0.99f).ToArray();
-
-        if (affected.Length == 0)
+        if (anatomy.Count == 0)
+        {
+            AnatomyDivider.Visible = false;
+            AnatomyContainer.Visible = false;
             return;
+        }
 
         AnatomyDivider.Visible = true;
         AnatomyContainer.Visible = true;
-        AnatomyContainer.AddChild(new Label
+
+        var injured = anatomy.Count(part =>
+            part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
+            part.NerveDamage > 0 || part.WoundBleedRate > 0 || part.FunctionalCapacity < 0.99f);
+        var bleeding = anatomy.Count(part => part.WoundBleedRate > 0.01f);
+        var averagePerfusion = anatomy.Average(part => Math.Clamp(part.Perfusion, 0f, 1f)) * 100f;
+
+        AnatomyContainer.AddChild(new RichTextLabel
         {
             Text = Loc.GetString("health-analyzer-anatomy-heading"),
-            FontColorOverride = Color.White,
-            Margin = new Thickness(0, 4),
+            Margin = new Thickness(0, 5, 0, 2),
+            MaxWidth = 360,
+        });
+        AnatomyContainer.AddChild(new RichTextLabel
+        {
+            Text = Loc.GetString("health-analyzer-anatomy-summary",
+                ("injured", injured), ("total", anatomy.Count), ("bleeding", bleeding), ("perfusion", averagePerfusion.ToString("F0"))),
+            Margin = new Thickness(0, 0, 0, 5),
+            MaxWidth = 360,
         });
 
-        foreach (var part in affected)
+        foreach (var part in anatomy.OrderBy(part => GetAnatomicalSortOrder(part.Category)))
         {
-            var text = Loc.GetString(
-                "health-analyzer-anatomy-entry",
-                ("part", part.Category.Replace("OrganCategory", "").Replace("_", " ")),
-                ("soft", part.SoftTissueDamage.ToString("F0")),
-                ("bone", part.BoneDamage.ToString("F0")),
-                ("vascular", part.VascularDamage.ToString("F0")),
-                ("nerve", part.NerveDamage.ToString("F0")),
-                ("bleed", part.WoundBleedRate.ToString("F1")),
-                ("perfusion", (part.Perfusion * 100f).ToString("F0")),
-                ("function", (part.FunctionalCapacity * 100f).ToString("F0")),
-                ("pain", part.PainSignal.ToString("F0"))
-            );
+            var isInjured = part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
+                            part.NerveDamage > 0 || part.WoundBleedRate > 0 || part.FunctionalCapacity < 0.99f;
+            var statusColor = !isInjured ? "#75D69A" : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f ? "#FF6868" : "#F2C66D";
+            var status = !isInjured
+                ? Loc.GetString("health-analyzer-anatomy-status-healthy")
+                : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f
+                    ? Loc.GetString("health-analyzer-anatomy-status-critical")
+                    : Loc.GetString("health-analyzer-anatomy-status-injured");
 
-            AnatomyContainer.AddChild(new RichTextLabel
+            var card = new BoxContainer
             {
-                Text = text,
-                Margin = new Thickness(0, 2),
-                MaxWidth = 340,
+                Orientation = LayoutOrientation.Vertical,
+                Margin = new Thickness(0, 3, 0, 5),
+                HorizontalExpand = true,
+            };
+            card.AddChild(new RichTextLabel
+            {
+                Text = $"[color={statusColor}][bold]{GetAnatomicalPartName(part.Category)}[/bold][/color]    [color={statusColor}]{status}[/color]",
+                MaxWidth = 360,
             });
+
+            var findings = string.Join("\\n", new[]
+            {
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-soft-tissue"), part.SoftTissueDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-bone"), part.BoneDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-vessels"), part.VascularDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-nerves"), part.NerveDamage, damage: true),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-perfusion"), part.Perfusion * 100f, damage: false),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-function"), part.FunctionalCapacity * 100f, damage: false),
+                FormatAnatomyGauge(Loc.GetString("health-analyzer-anatomy-pain"), part.PainSignal, damage: true),
+            });
+
+            if (part.WoundBleedRate > 0.01f)
+                findings += "\\n" + Loc.GetString("health-analyzer-anatomy-bleeding", ("rate", part.WoundBleedRate.ToString("F1")));
+
+            card.AddChild(new RichTextLabel
+            {
+                Text = findings,
+                Margin = new Thickness(8, 2, 0, 0),
+                MaxWidth = 360,
+            });
+            AnatomyContainer.AddChild(card);
         }
+    }
+
+    private static int GetAnatomicalSortOrder(string category)
+    {
+        return category switch
+        {
+            "Head" => 0,
+            "Torso" => 1,
+            "ArmLeft" => 2,
+            "ArmRight" => 3,
+            "HandLeft" => 4,
+            "HandRight" => 5,
+            "LegLeft" => 6,
+            "LegRight" => 7,
+            "FootLeft" => 8,
+            "FootRight" => 9,
+            _ => 10,
+        };
+    }
+
+    private static string GetAnatomicalPartName(string category)
+    {
+        var key = category switch
+        {
+            "Head" => "health-analyzer-anatomy-part-head",
+            "Torso" => "health-analyzer-anatomy-part-torso",
+            "ArmLeft" => "health-analyzer-anatomy-part-left-arm",
+            "ArmRight" => "health-analyzer-anatomy-part-right-arm",
+            "HandLeft" => "health-analyzer-anatomy-part-left-hand",
+            "HandRight" => "health-analyzer-anatomy-part-right-hand",
+            "LegLeft" => "health-analyzer-anatomy-part-left-leg",
+            "LegRight" => "health-analyzer-anatomy-part-right-leg",
+            "FootLeft" => "health-analyzer-anatomy-part-left-foot",
+            "FootRight" => "health-analyzer-anatomy-part-right-foot",
+            _ => null,
+        };
+
+        return key == null ? category.Replace("_", " ") : Loc.GetString(key);
+    }
+
+    private static string FormatAnatomyGauge(string label, float value, bool damage)
+    {
+        value = Math.Clamp(float.IsFinite(value) ? value : 0f, 0f, 100f);
+        var filled = (int)MathF.Round(value / 10f);
+        var bar = new string('■', filled) + new string('·', 10 - filled);
+        var severity = damage ? value : 100f - value;
+        var color = severity >= 65f ? "#FF6868" : severity >= 25f ? "#F2C66D" : "#75D69A";
+        return $"[color=#B8C2CC]{label,-12}[/color] [color={color}]{bar}[/color] [color=white]{value,5:F1}%[/color]";
     }
 
     /// <summary>
