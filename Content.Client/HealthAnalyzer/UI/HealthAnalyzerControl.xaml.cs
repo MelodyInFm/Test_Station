@@ -208,6 +208,24 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             MaxWidth = 360,
         });
 
+        // A compact front-view map makes the location of injuries readable at a glance.
+        var bodyMap = new GridContainer
+        {
+            Columns = 3,
+            HorizontalExpand = true,
+            Margin = new Thickness(0, 2, 0, 7),
+        };
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "Head"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmLeft"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "Torso"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "ArmRight"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegLeft"));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, null));
+        bodyMap.AddChild(CreateBodyMapCell(anatomy, "LegRight"));
+        AnatomyContainer.AddChild(bodyMap);
+
         foreach (var part in anatomy.OrderBy(part => GetAnatomicalSortOrder(part.Category)))
         {
             var isInjured = part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
@@ -253,6 +271,37 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             });
             AnatomyContainer.AddChild(card);
         }
+    }
+
+    private RichTextLabel CreateBodyMapCell(List<AnatomicalOrganReport> anatomy, string? category)
+    {
+        if (category == null)
+            return new RichTextLabel { Text = " ", Margin = new Thickness(2), MaxWidth = 112 };
+
+        var part = anatomy.FirstOrDefault(entry => entry.Category == category);
+        if (part == null)
+            return new RichTextLabel
+            {
+                Text = $"[color=#77818C]{GetAnatomicalPartName(category)}\\n—[/color]",
+                Margin = new Thickness(2),
+                MaxWidth = 112,
+            };
+
+        var injured = part.SoftTissueDamage > 0 || part.BoneDamage > 0 || part.VascularDamage > 0 ||
+                      part.NerveDamage > 0 || part.WoundBleedRate > 0 || part.FunctionalCapacity < 0.99f;
+        var color = !injured ? "#75D69A" : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f ? "#FF6868" : "#F2C66D";
+        var status = !injured
+            ? Loc.GetString("health-analyzer-anatomy-status-healthy")
+            : part.FunctionalCapacity < 0.35f || part.WoundBleedRate > 1f
+                ? Loc.GetString("health-analyzer-anatomy-status-critical")
+                : Loc.GetString("health-analyzer-anatomy-status-injured");
+
+        return new RichTextLabel
+        {
+            Text = $"[color={color}][bold]{GetAnatomicalPartName(category)}[/bold]\\n{status}[/color]",
+            Margin = new Thickness(3),
+            MaxWidth = 112,
+        };
     }
 
     private static int GetAnatomicalSortOrder(string category)
