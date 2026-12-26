@@ -96,7 +96,7 @@ public sealed class AnatomicalPartSystemTest : GameTest
     [Test]
     [RunOnSide(Side.Server)]
     [Description("Severe injury to one leg reduces movement speed.")]
-    public void LegTraumaReducesMovementSpeed()
+    public async Task LegTraumaReducesMovementSpeed()
     {
         var body = SSpawn("MobHuman");
         var leg = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
@@ -104,8 +104,13 @@ public sealed class AnatomicalPartSystemTest : GameTest
 
         var before = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
         Assert.That(_anatomicalParts.ApplyTrauma(leg.Owner, 100, 100, 0, 100), Is.True);
-        var after = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
 
+        // MovementSpeedModifierSystem skips refreshes while applying replicated
+        // state. Wait for the pair to leave that phase before asserting the
+        // resulting movement modifier.
+        await Pair.RunUntilSynced();
+
+        var after = SComp<MovementSpeedModifierComponent>(body).WalkSpeedModifier;
         Assert.That(after, Is.LessThan(before));
     }
 
