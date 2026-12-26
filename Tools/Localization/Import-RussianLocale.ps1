@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+    [string] $RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +11,8 @@ $SourceDirectory = Join-Path $env:TEMP "ss14-russian-locale-$SourceCommit"
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw 'Git не найден. Установите Git for Windows и повторите запуск.'
 }
+
+if ((Test-Path $SourceDirectory) -and -not (Test-Path (Join-Path $SourceDirectory '.git'))) { Remove-Item -LiteralPath $SourceDirectory -Recurse -Force }
 
 if (-not (Test-Path (Join-Path $SourceDirectory '.git'))) {
     git clone --filter=blob:none --no-checkout --depth 1 $SourceRepository $SourceDirectory
