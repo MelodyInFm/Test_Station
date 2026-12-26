@@ -122,6 +122,30 @@ public sealed class AnatomicalPartSystemTest : GameTest
 
     [Test]
     [RunOnSide(Side.Server)]
+    [Description("A successful melee damage result creates trauma on one attached anatomical part.")]
+    public void MeleeDamageCreatesLocalizedTrauma()
+    {
+        var body = SSpawn("MobHuman");
+        var organs = _body.EnumerateOrgans<AnatomicalPartComponent>(body)
+            .Select(organ => organ.Owner)
+            .ToArray();
+        Assert.That(organs.Length, Is.GreaterThan(0));
+
+        var damage = new DamageSpecifier();
+        damage.DamageDict["Blunt"] = FixedPoint2.New(20);
+
+        Assert.That(_anatomicalParts.ApplyMeleeTrauma(body, damage), Is.True);
+
+        var injuredCount = organs.Count(organ =>
+        {
+            var part = SComp<AnatomicalPartComponent>(organ);
+            return part.SoftTissueDamage > 0 || part.BoneDamage > 0;
+        });
+        Assert.That(injuredCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    [RunOnSide(Side.Server)]
     [Description("A local vascular wound is included in the containing body's bloodstream bleed tick.")]
     public void LocalWoundContributesToBloodstreamTick()
     {
