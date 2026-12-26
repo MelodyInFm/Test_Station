@@ -120,6 +120,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         BloodLabel.Text = !float.IsNaN(bloodlevel)
             ? $"{bloodlevel * 100:F1} %"
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
+        BloodLabel.FontColorOverride = float.IsNaN(bloodlevel)
+            ? Color.White
+            : bloodlevel < 0.35f ? Color.Red : bloodlevel < 0.6f ? Color.Yellow : Color.Green;
 
         StatusLabel.Text =
             _entityManager.TryGetComponent<MobStateComponent>(target.Value, out var mobStateComponent)
@@ -136,7 +139,8 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         DamageLabel.Text = _damageable.GetTotalDamage(target.Value).ToString();
 
         // Alerts
-        var showAlerts = unrevivable || bleeding;
+        var lowBloodVolume = !float.IsNaN(bloodlevel) && bloodlevel < 0.6f;
+        var showAlerts = unrevivable || bleeding || lowBloodVolume;
 
         AlertsDivider.Visible = showAlerts;
         AlertsContainer.Visible = showAlerts;
@@ -158,6 +162,16 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             AlertsContainer.AddChild(new RichTextLabel
             {
                 Text = Loc.GetString("health-analyzer-window-entity-bleeding-text"),
+                Margin = new Thickness(0, 4),
+                MaxWidth = 300,
+            });
+        }
+        if (lowBloodVolume)
+        {
+            AlertsContainer.AddChild(new RichTextLabel
+            {
+                Text = Loc.GetString("health-analyzer-window-entity-low-blood-text",
+                    ("level", (bloodlevel * 100f).ToString("F1"))),
                 Margin = new Thickness(0, 4),
                 MaxWidth = 300,
             });
