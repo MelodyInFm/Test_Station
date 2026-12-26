@@ -6,6 +6,7 @@ using Content.Shared.Rejuvenate;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Weapons.Ranged;
+using Robust.Shared.Random;
 
 namespace Content.Shared.Body.Systems;
 
@@ -22,6 +23,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
     [Dependency] private BodySystem _body = default!;
     [Dependency] private BloodstreamSystem _bloodstream = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     public override void Initialize()
     {
@@ -179,6 +181,81 @@ public sealed class AnatomicalPartSystem : EntitySystem
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Applies a melee wound to one of the target's attached anatomical parts.
+    /// Melee hit detection still resolves against the mob entity, so the part is
+    /// selected from the target's actual attached organs rather than pretending
+    /// that per-limb hitboxes already exist.
+    /// </summary>
+    public bool ApplyMeleeTrauma(EntityUid body, DamageSpecifier damage)
+    {
+        if (!HasComp<BodyComponent>(body))
+            return false;
+
+        var organs = new List<EntityUid>();
+        foreach (var organ in _body.EnumerateOrgans<AnatomicalPartComponent>(body))
+            organs.Add(organ.Owner);
+
+        if (organs.Count == 0)
+            return false;
+
+        var softTissue = 0f;
+        var bone = 0f;
+        var vascular = 0f;
+        var nerve = 0f;
+
+        foreach (var (type, value) in DamageSpecifier.GetPositive(damage).DamageDict)
+        {
+            var points = value.Float();
+            if (points <= 0)
+                continue;
+
+            switch (type.ToString())
+            {
+                case "Blunt":
+                    softTissue += points * 0.6f;
+                    bone += points * 0.45f;
+                    vascular += points * 0.08f;
+                    nerve += points * 0.04f;
+                    break;
+                case "Slash":
+                    softTissue += points * 0.7f;
+                    bone += points * 0.03f;
+                    vascular += points * 0.45f;
+                    nerve += points * 0.12f;
+                    break;
+                case "Piercing":
+                    softTissue += points * 0.45f;
+                    bone += points * 0.12f;
+                    vascular += points * 0.6f;
+                    nerve += points * 0.18f;
+                    break;
+                case "Heat":
+                case "Caustic":
+                    softTissue += points * 0.8f;
+                    vascular += points * 0.2f;
+                    nerve += points * 0.1f;
+                    break;
+                case "Cold":
+                    softTissue += points * 0.25f;
+                    vascular += points * 0.15f;
+                    nerve += points * 0.1f;
+                    break;
+                case "Shock":
+                    softTissue += points * 0.15f;
+                    vascular += points * 0.05f;
+                    nerve += points * 0.8f;
+                    break;
+            }
+        }
+
+        if (softTissue + bone + vascular + nerve <= 0)
+            return false;
+
+        var organUid = _random.Pick(organs);
+        return ApplyTrauma(organUid, softTissue, bone, vascular, nerve);
     }
 
     /// <summary>
