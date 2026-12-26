@@ -295,12 +295,23 @@ public sealed class AnatomicalPartSystem : EntitySystem
             Dirty(organ, part);
         }
 
-        RefreshBodyMovement(body.Value);
+        RefreshBodyMovement(body.Value, captureMovementBaseline: true);
     }
 
-    private void RefreshBodyMovement(EntityUid body)
+    private void RefreshBodyMovement(EntityUid body, bool captureMovementBaseline = false)
     {
         var anatomy = EnsureComp<AnatomicalBodyComponent>(body);
+
+        // RefreshMovementSpeedModifiersEvent is rebuilt from neutral defaults.
+        // Preserve any already-active modifier the entity had before anatomy
+        // first started contributing, then apply anatomical penalties on top.
+        if (captureMovementBaseline && !anatomy.HasMovementBaseline &&
+            TryComp<MovementSpeedModifierComponent>(body, out var movement))
+        {
+            anatomy.BaseWalkSpeedModifier = movement.WalkSpeedModifier;
+            anatomy.BaseSprintSpeedModifier = movement.SprintSpeedModifier;
+            anatomy.HasMovementBaseline = true;
+        }
 
         // A body may already have its organs when this system first observes
         // an injury (e.g. entities spawned from a prototype). Reconstruct the
@@ -322,7 +333,7 @@ public sealed class AnatomicalPartSystem : EntitySystem
     {
         // The baseline flags survive amputation. This distinguishes naturally
         // legless species from characters who have lost both leg organs.
-        if (!TryComp<AnatomicalBodyComponent>(body, out var anatomy))
+        if (!TryComp<AnatomicalBodyComponent>(body, out var anatomy) || !anatomy.HasMovementBaseline)
             return;
 
         var legCount = 0;
@@ -344,8 +355,8 @@ public sealed class AnatomicalPartSystem : EntitySystem
 
         total /= legCount;
         args.ModifySpeed(
-            0.35f + 0.65f * total,
-            0.2f + 0.8f * total);
+            anatomy.BaseWalkSpeedModifier * (0.35f + 0.65f * total),
+            anatomy.BaseSprintSpeedModifier * (0.2f + 0.8f * total));
     }
 
     private float? GetLegCapacity(EntityUid body, string category)
