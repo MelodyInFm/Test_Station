@@ -734,7 +734,6 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
                 if (HasComp<BodyComponent>(entity))
                     _anatomicalParts.ApplyMeleeTrauma(entity, damageResult);
 
-            {
                 // If the target has stamina and is taking blunt damage, they should also take stamina damage based on their blunt to stamina factor
                 if (damageResult.DamageDict.TryGetValue("Blunt", out var bluntDamage))
                 {
